@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The complete OPN407 Mem0 lab for the December 3, 2026 event, with integrated live fixes and copy buttons for every command.">
+<meta name="referrer" content="no-referrer">
+<title>OPN407 · Open source agent memory with Mem0</title>
+<style>
+:root{--ink:#182936;--muted:#526575;--accent:#006c63;--accent-dark:#00524b;--line:#dbe4e8;--paper:#fff;--canvas:#f4f7f8;--code-bg:#101d2a;--code-ink:#eef5fa;--radius:12px;color-scheme:light;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;background:var(--canvas);color:var(--ink);line-height:1.7;font-size:16px}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--accent-dark)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible,pre:focus-visible,.table-scroll:focus-visible{outline:3px solid #198aab;outline-offset:4px}
+.skip-link{position:fixed;top:-80px;left:20px;padding:12px 18px;background:var(--paper);z-index:10}
+.skip-link:focus{top:12px}
+.topbar{border-bottom:1px solid var(--line);background:var(--paper)}
+.topbar-inner{max-width:1440px;margin:auto;padding:18px 40px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-size:14px;font-weight:750;letter-spacing:.02em;display:flex;gap:10px;align-items:center}
+.brand-dot{height:10px;width:10px;border-radius:50%;background:var(--accent)}
+.topbar-meta{font-size:13px;color:var(--muted)}
+.layout{max-width:1440px;display:grid;grid-template-columns:255px minmax(0,1fr);gap:48px;margin:auto;padding:40px}
+.sidebar{align-self:start;position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto;padding-bottom:24px}
+.nav-label{font-size:11px;letter-spacing:.13em;font-weight:800;color:var(--muted);text-transform:uppercase;margin:0 0 14px 10px}
+.lab-nav{display:grid;gap:3px}
+.lab-nav a{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;text-decoration:none;padding:10px;border-radius:7px;line-height:1.4}
+.lab-nav a:hover{background:#e8eff0;color:var(--ink)}
+.lab-nav a[aria-current="location"]{color:var(--accent-dark);font-weight:700;background:#dceee9}
+.nav-index{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;opacity:.8}
+.sidebar-note{margin:28px 10px 0;border-top:1px solid var(--line);padding-top:18px;font-size:13px;color:var(--muted);line-height:1.65}
+.sidebar-note strong{display:block;color:var(--ink);margin-bottom:4px}
+main{min-width:0;max-width:980px}
+.hero{padding:2px 0 32px;border-bottom:1px solid var(--line);margin-bottom:32px}
+.eyebrow{font-size:12px;letter-spacing:.13em;font-weight:800;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.16;letter-spacing:-.035em;max-width:800px;margin:0 0 20px;font-weight:800}
+.hero-description{font-size:18px;max-width:720px;color:var(--muted);margin:0 0 20px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{font-size:12px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;background:var(--paper);font-weight:650}
+.pill-accent{color:var(--accent-dark);border-color:#b8d7cf;background:#eaf5f0}
+.mobile-nav{display:none}
+.guide{padding-bottom:48px;overflow-wrap:break-word}
+.guide>h2{font-size:29px;line-height:1.25;letter-spacing:-.025em;margin:64px 0 22px;padding-top:20px;border-top:1px solid var(--line)}
+.guide>h3{font-size:21px;line-height:1.4;margin:36px 0 16px;letter-spacing:-.015em}
+.guide>h4{font-size:18px;margin:30px 0 14px}
+.guide p{margin:0 0 18px}
+.guide li{padding-left:3px;margin:7px 0}
+.guide ul,.guide ol{padding-left:25px;margin-top:12px;margin-bottom:24px}
+.guide p>code,.guide li>code,.guide td>code{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:.86em;padding:2px 5px;border-radius:4px;background:#e7eef1;overflow-wrap:anywhere}
+.guide strong{font-weight:700}
+.code-block{margin:22px 0 28px;border:1px solid #cbd6df;border-radius:var(--radius);overflow:hidden;background:var(--code-bg);break-inside:avoid}
+.code-toolbar{display:flex;justify-content:space-between;gap:16px;align-items:center;background:#e8eef2;padding:9px 14px;color:#344c5e;font-size:12px;font-weight:700;min-height:48px}
+.copy-button{display:inline-flex;align-items:center;gap:7px;border:1px solid #b5c5cf;border-radius:6px;background:white;color:#25465a;font-size:12px;font-weight:700;min-height:44px;min-width:88px;padding:7px 12px;justify-content:center;transition:background .12s}
+.copy-button:hover{background:#f1f7f9}
+.copy-button svg{width:15px;height:15px;flex-shrink:0}
+.copy-button[data-state="copied"]{background:#e2f2e7;color:#145c35;border-color:#99c7a8}
+.copy-button[data-state="manual"]{min-width:155px}
+.code-block pre{margin:0;padding:20px;overflow:auto;color:var(--code-ink);font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:13px;line-height:1.7;tab-size:2;white-space:pre;overscroll-behavior-x:contain}
+.code-block code{font:inherit;color:inherit;word-break:normal;overflow-wrap:normal}
+.live-fix{border:2px solid var(--accent)}
+.live-fix .code-toolbar{background:#dbeee7;color:#075c4d}
+.output-block{background:#edf2f5;border-color:#d8e1e6}
+.output-block .code-toolbar{background:#f8fafb;color:var(--muted);min-height:38px;font-weight:600}
+.output-block pre{color:#3a4e5d;font-size:12px}
+.table-scroll{overflow:auto;margin:22px 0 28px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.6;text-align:left}
+th{font-weight:700;background:#eaf0f2;color:#304957}
+th,td{padding:12px 15px;border-bottom:1px solid var(--line);vertical-align:top;min-width:145px}
+tr:last-child td{border-bottom:none}
+td:first-child{font-weight:650}
+.page-footer{border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:12px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);max-width:calc(100% - 32px);background:#173d36;color:#fff;border-radius:9px;padding:12px 18px;box-shadow:0 6px 24px #0a262329;z-index:8;opacity:0;pointer-events:none;font-size:14px;transition:opacity .15s,transform .15s}
+.toast.visible{opacity:1;transform:translate(-50%,0)}
+.clipboard-helper{position:fixed;left:-9999px;top:0}
+noscript p{background:#fff5d8;border:1px solid #e7d7a0;padding:12px 16px;border-radius:8px}
+@media(min-width:1500px){.layout{gap:60px}}
+@media(max-width:1000px){.layout{grid-template-columns:215px minmax(0,1fr);gap:28px;padding:28px}.topbar-inner{padding:18px 28px}.code-block pre{font-size:12px;padding:16px}}
+@media(max-width:760px){.topbar-inner{padding:15px 20px}.topbar-meta{font-size:11px}.layout{display:block;padding:26px 20px}.sidebar{display:none}.hero{margin-bottom:22px;padding-bottom:24px}.hero-description{font-size:16px}.mobile-nav{display:block;background:var(--paper);border:1px solid var(--line);border-radius:9px;margin-bottom:26px}.mobile-nav summary{cursor:pointer;padding:13px 16px;font-size:14px;font-weight:700}.mobile-nav .lab-nav{padding:0 8px 8px}.guide>h2{font-size:25px;margin-top:45px}.guide>h3{font-size:20px}.guide p,.guide li{font-size:15px}.code-toolbar{padding:9px 11px}.code-block pre{font-size:12px;padding:16px}.table-scroll{max-width:100%}.toast{bottom:16px}th,td{padding:10px 12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+@media print{body{background:white;color:black;font-size:11pt}.topbar,.sidebar,.mobile-nav,.copy-button,.toast,.skip-link{display:none}.layout{display:block;padding:0}.hero{padding:0 0 18px}.pills{display:none}main{max-width:none}.guide>h2{page-break-after:avoid;margin-top:30px}.code-block{break-inside:auto}.code-block pre{white-space:pre-wrap;color:black;background:#f2f2f2;font-size:9pt}.code-toolbar{min-height:auto;padding:5px 10px}.table-scroll{overflow:visible}a{color:black}.page-footer{font-size:9pt}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#guide">Skip to lab instructions</a>
+<header class="topbar"><div class="topbar-inner"><div class="brand"><span class="brand-dot" aria-hidden="true"></span>OPN407 <span aria-hidden="true">/</span> Mem0 lab</div><span class="topbar-meta">December 3, 2026 · Participant guide</span></div></header>
+<div class="layout">
+<aside class="sidebar" aria-label="Lab navigation"><p class="nav-label">In this lab</p><nav class="lab-nav" aria-label="Lab sections"><a href="#before-you-begin"><span class="nav-index">00</span><span>Before you begin</span></a><a href="#lab-overview"><span class="nav-index">01</span><span>Lab overview</span></a><a href="#prepare-lab-dependencies"><span class="nav-index">02</span><span>Prepare dependencies</span></a><a href="#validate-and-build"><span class="nav-index">03</span><span>Validate and build</span></a><a href="#configure-identity-and-iam"><span class="nav-index">04</span><span>Identity and IAM</span></a><a href="#deploy-with-helm"><span class="nav-index">05</span><span>Deploy with Helm</span></a><a href="#exercise-memory"><span class="nav-index">06</span><span>Exercise memory</span></a><a href="#clean-up-the-memory-lab"><span class="nav-index">07</span><span>Clean up</span></a><a href="#troubleshooting-and-completion-checks"><span class="nav-index">08</span><span>Troubleshooting</span></a></nav><div class="sidebar-note"><strong>Use the existing event build</strong>Both live fixes are included at the steps where you need them.<br><br>Copy buttons copy the entire command block. Output examples are labeled separately.</div></aside>
+<main>
+<div class="hero"><p class="eyebrow">Kubernetes-native agentic AI</p><h1>Open source agent memory with Mem0</h1><p class="hero-description">Build identity-scoped memory for a Travel Agent, then prove recall, user isolation, and persistence. Follow the complete lab here.</p><div class="pills"><span class="pill pill-accent">Existing event build</span><span class="pill">2 live fixes included</span><span class="pill">Copy-ready commands</span></div></div>
+<details class="mobile-nav"><summary>Jump to a lab section</summary><nav class="lab-nav" aria-label="Mobile lab sections"><a href="#before-you-begin"><span class="nav-index">00</span><span>Before you begin</span></a><a href="#lab-overview"><span class="nav-index">01</span><span>Lab overview</span></a><a href="#prepare-lab-dependencies"><span class="nav-index">02</span><span>Prepare dependencies</span></a><a href="#validate-and-build"><span class="nav-index">03</span><span>Validate and build</span></a><a href="#configure-identity-and-iam"><span class="nav-index">04</span><span>Identity and IAM</span></a><a href="#deploy-with-helm"><span class="nav-index">05</span><span>Deploy with Helm</span></a><a href="#exercise-memory"><span class="nav-index">06</span><span>Exercise memory</span></a><a href="#clean-up-the-memory-lab"><span class="nav-index">07</span><span>Clean up</span></a><a href="#troubleshooting-and-completion-checks"><span class="nav-index">08</span><span>Troubleshooting</span></a></nav></details>
+<noscript><p>JavaScript is disabled. The lab instructions are fully readable; select command text manually to copy it.</p></noscript>
+<article class="guide" id="guide"><p>Use this page for the entire Mem0 lab, from dependency preparation through cleanup. It includes the two live-event workarounds at the steps where you need them, so you do not need to switch between the Workshop Studio Mem0 chapter and a separate patch page.</p>
+<p>This guide uses the lab package already installed by the <strong>existing Workshop Studio event build</strong>. Keep that package and follow the commands below. You still build the lab's application image in <strong>Validate and build</strong>, as part of the original exercise; no new Workshop Studio content build or patched source download is required.</p>
+<p>Run the commands in the event's <strong>CodeEditor terminals</strong>, using the provided workshop account and EKS cluster. Complete the event sign-in, CodeEditor access, Bedrock access, and cluster-access introduction first. No installation from an earlier lab is required.</p>
+<h3 id="follow-this-order">Follow this order</h3>
+<ol>
+<li><a href="#prepare-lab-dependencies">Prepare lab dependencies</a>, including the Keycloak startup workaround if needed.</li>
+<li><a href="#validate-and-build">Validate and build</a>.</li>
+<li><a href="#configure-identity-and-iam">Configure identity and IAM</a>.</li>
+<li><a href="#deploy-with-helm">Deploy with Helm</a>, then apply the included Travel Agent workaround before the first prompt.</li>
+<li><a href="#exercise-memory">Exercise memory</a>: all seven steps.</li>
+<li><a href="#clean-up-the-memory-lab">Clean up the memory lab</a>, when you are finished and no other lab still needs the Weather Agent.</li>
+</ol>
+<p><strong>Already partway through?</strong> Resume at your current section. If Helm deployment is already verified, go directly to <a href="#step-4-apply-the-travel-agent-live-event-workaround">Step 4: Apply the Travel Agent live-event workaround</a>, restart any existing Travel Agent port forward, and continue with the exercises. If a prompt is still in progress, stop that request with <strong>Ctrl+C</strong> before applying the patch. If you cleaned up and are starting again, follow <a href="#restarting-the-lab">Restarting the lab</a>.</p>
+<h2 id="before-you-begin">Before you begin</h2>
+<p>Open a command terminal in CodeEditor and load the workshop environment:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-1" aria-label="Copy command block 1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-1">source ~/.bashrc.d/env.bash
+: &quot;${MEM0_LAB_DIR:?Workshop Mem0 package is not configured}&quot;
+: &quot;${CLUSTER_NAME:?Workshop cluster is not configured}&quot;
+: &quot;${AWS_REGION:?Workshop Region is not configured}&quot;
+: &quot;${ECR_REPO:?Workshop ECR registry is not configured}&quot;
+: &quot;${BEDROCK_MODEL_ID:?Workshop Bedrock model is not configured}&quot;
+test -d &quot;$MEM0_LAB_DIR&quot;
+kubectl get nodes
+</code></pre></div>
+<p>The commands should complete without an error. If a required variable, the packaged lab directory, or cluster access is missing, ask a facilitator to check the base event environment before proceeding.</p>
+<p>The cluster and application workloads use <code>us-west-2</code>. The embedding client uses <code>us-east-1</code>; the deployment command below sets that explicitly.</p>
+<p>Keep a command terminal for setup and the exercises. During the exercises, you will also keep two port-forward terminals running, then add a third port forward when inspecting the Memory service.</p>
+<h2 id="lab-overview">Lab overview</h2>
+<p>This is the workshop's Mem0 chapter. Before you add Mem0, the Travel Agent can coordinate with the Weather Agent, but each request starts with no knowledge of the authenticated traveler.</p>
+<p>Alice tells the Travel Agent that she is visiting San Francisco and prefers museums and vegetarian restaurants. On a later request, including one in a new session, the agent should recall those durable preferences, combine them with current conditions from the Weather Agent, and create a personalized plan. Bob must never receive Alice's memories, even if he knows her session ID.</p>
+<p>In this chapter, you build that experience without requiring any earlier lab installation:</p>
+<ul>
+<li><strong>Mem0 OSS</strong> manages session, long-term, and agent procedural memory.</li>
+<li><strong>Qdrant OSS</strong> stores vectors on an encrypted EBS volume in Amazon EKS.</li>
+<li><strong>Amazon Bedrock</strong> runs Claude Haiku 4.5 for memory extraction and Amazon Nova Multimodal Embeddings for retrieval.</li>
+<li><strong>OpenID Connect (OIDC)</strong> establishes the memory owner. This chapter runs its own Keycloak instance in <code>memory</code>, while the application code remains provider-neutral and can be pointed at Cognito or another provider.</li>
+<li><strong>A2A</strong> remains the link from the memory-aware Travel Agent to the Weather Agent that the preparation script ensures is available.</li>
+</ul>
+<p>The preparation script makes this chapter self-contained. It validates the base workshop environment, installs a missing Weather Agent, and deploys a dedicated Keycloak service for one OIDC client (<code>mem0-lab</code>) and two users. Keycloak, Mem0, and Qdrant all live in the <code>memory</code> namespace and are independent of the later MCP Gateway &amp; Registry chapter.</p>
+<p>The chapter uses three memory scopes:</p>
+<ul>
+<li><strong>Session memory</strong> belongs to one authenticated user and one session. It keeps the exact exchanges from that conversation.</li>
+<li><strong>Long-term memory</strong> belongs to one authenticated user across sessions. It keeps extracted facts such as Alice's dining and activity preferences.</li>
+<li><strong>Procedural memory</strong> belongs to the Travel Agent and is shared across users. It gives the agent reusable operating guidance without exposing one traveler's personal memories to another.</li>
+</ul>
+<h3 id="component-responsibilities">Component responsibilities</h3>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Responsibility in the travel-planning use case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Keycloak</td>
+<td>Authenticates Alice and Bob and issues signed OIDC access tokens. It does not store or authorize memories.</td>
+</tr>
+<tr>
+<td>OpenID Connect (OIDC)</td>
+<td>Defines the token contract that carries the trusted issuer (<code>iss</code>) and user subject (<code>sub</code>). OIDC is a standard, not another deployed service.</td>
+</tr>
+<tr>
+<td>Travel Agent</td>
+<td>Receives the authenticated prompt, recalls relevant context, asks the Weather Agent for live information when needed, generates an answer, records the exchange, and returns the response.</td>
+</tr>
+<tr>
+<td>Weather Agent</td>
+<td>Provides current weather, forecasts, and alerts over A2A. It is a stateless specialist and does not manage traveler identity or preferences.</td>
+</tr>
+<tr>
+<td>Mem0 Memory service</td>
+<td>Wraps Mem0 OSS with the chapter's authenticated API. It applies memory scopes, recalls relevant context, and extracts durable preferences from completed exchanges.</td>
+</tr>
+<tr>
+<td>Qdrant</td>
+<td>Persists and searches embeddings and their memory metadata. Mem0 decides what and how to remember; Qdrant provides vector storage and retrieval.</td>
+</tr>
+<tr>
+<td>Amazon Bedrock</td>
+<td>Runs Claude Haiku 4.5 for Travel Agent reasoning and Mem0 extraction, and Nova Multimodal Embeddings for semantic retrieval.</td>
+</tr>
+<tr>
+<td>EKS Pod Identity and IAM</td>
+<td>Authorize the Travel Agent and Mem0 pods to call the required Bedrock models. This AWS workload identity is separate from the OIDC identity that establishes who owns a traveler's memory.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="follow-one-request">Follow one request</h3>
+<ol>
+<li>Keycloak authenticates Alice and issues a signed OIDC access token.</li>
+<li>Alice sends the token, a session ID, and her prompt to the Travel Agent.</li>
+<li>The Travel Agent validates the token and forwards the same bearer token to the Mem0 Memory service with a recall request.</li>
+<li>The Mem0 Memory service validates the token independently, derives Alice's memory owner from its trusted claims, and asks Mem0 for relevant context.</li>
+<li>Mem0 searches Qdrant for Alice's current-session and long-term memories, plus the Travel Agent's shared operating procedure.</li>
+<li>The Travel Agent adds the recalled context to its reasoning and, when the question needs current conditions, calls the Weather Agent over A2A.</li>
+<li>The Travel Agent generates a personalized answer, then sends the completed exchange to the Mem0 Memory service.</li>
+<li>Mem0 keeps the exact exchange in Alice's session memory, extracts useful long-term preferences, creates embeddings, and persists them in Qdrant for later requests.</li>
+<li>After the memory write completes, the Travel Agent returns the answer to Alice.</li>
+</ol>
+<p><strong>Why Keycloak?</strong></p>
+<p>Mem0 does not require Keycloak. This chapter deploys a small, chapter-owned Keycloak service so the Alice and Bob isolation exercise has an open source OIDC identity provider without depending on another chapter or an external identity system. Accepting a caller-provided <code>user_id</code> would let a caller claim another traveler's memories. Instead, both services validate a signed token using Keycloak's public keys and derive the owner from its trusted claims.</p>
+<p>The application depends on OIDC, not specifically on Keycloak. A compatible provider such as Amazon Cognito or an enterprise identity provider can replace it through the OIDC configuration described in <strong>Configure identity and IAM</strong>.</p>
+<p><strong>Embedding Region exception</strong></p>
+<p>The cluster, application services, Qdrant, and EBS volumes remain in <code>us-west-2</code>. Only embedding requests use the Bedrock endpoint in <code>us-east-1</code> because <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/kb-multimodal-choose-approach.html">Nova Multimodal Embeddings is available only in US East (N. Virginia)</a>. The Helm command in this guide keeps that embedding Region explicit.</p>
+<h3 id="what-you-will-do">What you will do</h3>
+<div class="table-scroll" tabindex="0"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prepare lab dependencies</td>
+<td>Validate cluster access and deploy the chapter-owned application services</td>
+</tr>
+<tr>
+<td>Validate and build</td>
+<td>Run the pinned compatibility suite, build one image, and push it to ECR</td>
+</tr>
+<tr>
+<td>Configure identity and IAM</td>
+<td>Add two Keycloak users and verify prepared Bedrock Pod Identity</td>
+</tr>
+<tr>
+<td>Deploy with Helm</td>
+<td>Install the Mem0 services and Qdrant into <code>memory</code></td>
+</tr>
+<tr>
+<td>Exercise memory</td>
+<td>Prove session recall, cross-session recall, user isolation, and persistence</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>No earlier lab installation required</strong></p>
+<p>You can start here after <strong>Introduction / Cluster Access</strong>. The preparation script installs the application services this chapter needs when they are missing, so you do not need to complete Chapters 1 or 2 first.</p>
+<h3 id="chapter-details">Chapter details</h3>
+<ul>
+<li><strong>Target audience</strong>: Platform engineers and ML engineers who want to run AI agents on Kubernetes</li>
+<li><strong>Duration</strong>: Approximately 20 minutes for the exercises and setup on a ready environment; allow additional time for image builds, first startup, or new node and storage provisioning</li>
+<li><strong>Region</strong>: The workshop runs in US West (Oregon) <code>us-west-2</code>; only Nova embedding calls use US East (N. Virginia) <code>us-east-1</code> because of model availability</li>
+<li><strong>Cost</strong>: The event account is provided at no charge. To run this chapter in your own account, see <a href="https://aws.amazon.com/eks/pricing/">Amazon EKS pricing</a>, <a href="https://aws.amazon.com/ec2/pricing/">Amazon EC2 pricing</a>, <a href="https://aws.amazon.com/ecr/pricing/">Amazon ECR pricing</a>, and <a href="https://aws.amazon.com/bedrock/pricing/">Amazon Bedrock pricing</a>.</li>
+</ul>
+<h2 id="prepare-lab-dependencies">Prepare lab dependencies</h2>
+<p>This chapter can be completed in sequence or started directly after <strong>Introduction / Cluster Access</strong>. It does not depend on an installation from any earlier lab.</p>
+<p>Its only prerequisite is the shared workshop baseline established before every chapter: the EKS cluster and kubeconfig, workshop environment variables, ECR and Bedrock access, staged agent source, and the bootstrapped Weather MCP service. These are part of the base environment, not an earlier lab installation.</p>
+<p>The Mem0 Travel Agent uses:</p>
+<ul>
+<li>a Weather Agent reached over A2A.</li>
+<li>a dedicated Keycloak service for standards-based OIDC identity.</li>
+</ul>
+<p>The prerequisite script owns that preparation. It validates the base workshop environment, ensures a compatible Weather Agent is available, and deploys the identity service owned only by this chapter.</p>
+<h3 id="step-1-check-and-prepare-the-dependencies">Step 1: Check and prepare the dependencies</h3>
+<p>Run this from a command terminal:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-2" aria-label="Copy command block 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-2">source ~/.bashrc.d/env.bash
+&quot;$MEM0_LAB_DIR/scripts/ensure-prerequisites.sh&quot;
+</code></pre></div>
+<p>On a clean workshop environment, the script:</p>
+<ol>
+<li>creates the encrypted <code>auto-ebs-sc</code> StorageClass when it is missing.</li>
+<li>builds and pushes the Weather Agent image, verifies its prepared Pod Identity, and deploys it into <code>agents</code>.</li>
+<li>deploys pinned Keycloak <code>26.8.0</code> as <code>mem0-keycloak</code> in <code>memory</code>, with its development database on a chapter-owned EBS volume.</li>
+</ol>
+<p>If the Weather Agent already exists, the script verifies it and leaves it unchanged. The Keycloak deployment, Service, administrator Secret, and data volume belong only to the Memory chapter.</p>
+<p><strong>Allow time for first startup</strong></p>
+<p>The direct-start path builds the Weather Agent, attaches storage, and starts Keycloak. Karpenter may need to add capacity. This chapter does not install or depend on CloudNativePG, the Keycloak Operator, or PostgreSQL. The Registry, Gateway, Auth Server, their Keycloak instance, and their databases are not installed by this chapter.</p>
+<p><strong>Workshop identity deployment</strong></p>
+<p>This chapter uses Keycloak development mode with its <code>dev-file</code> database to keep the lab self-contained. The EBS volume preserves user subjects across pod restarts. For production, run Keycloak in production mode with TLS and a supported external database.</p>
+<p>The final output is similar to the following:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-1">Mem0 prerequisites are ready:
+[ready] Weather Agent: weather-agent.agents:9000
+[ready] Keycloak: mem0-keycloak.memory
+[ready] StorageClass: auto-ebs-sc
+</code></pre></div>
+<p><a name="keycloak-startup-patch-during-prepare-lab-dependencies"></a></p>
+<h4 id="keycloak-startup-workaround-for-this-event-build">Keycloak startup workaround for this event build</h4>
+<p>Use this block <strong>during dependency preparation</strong>, if <code>deployment/mem0-keycloak</code> has been created but remains unready, restarts repeatedly, or the preparation command reports:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-2">deployment &quot;mem0-keycloak&quot; exceeded its progress deadline
+</code></pre></div>
+<p>Startup-probe events can show connection refused on port <code>9000</code>. The existing event package reserves only <strong>0.5 CPU and 1 GiB of memory</strong> for Keycloak, with a 2 GiB memory limit. On a busy node, Keycloak can be restarted before its Quarkus startup build finishes.</p>
+<p>The block below reserves <strong>2 CPUs and 4 GiB of memory</strong>, sets the memory limit to <strong>4 GiB</strong>, gives the startup probe a nominal <strong>15-minute</strong> budget, and extends the deployment progress deadline and rollout wait to <strong>20 minutes</strong>. EKS Auto Mode may provision suitable node capacity. The existing image, administrator Secret, realm data, and PVC are retained. The <code>Recreate</code> strategy prevents two Keycloak processes from writing to its development database at once.</p>
+<p>If the original preparation command is still waiting, open <strong>another CodeEditor terminal</strong> for this block. If it has already timed out, use your command terminal. Run the block only after the Deployment exists. If Keycloak is already ready and preparation succeeded, continue to Step 2.</p>
+<div class="code-block live-fix"><div class="code-toolbar"><span>Keycloak startup fix · Bash</span><button type="button" class="copy-button" data-copy="command-3" aria-label="Copy command block 3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Keycloak startup fix · Bash"><code class="language-bash" id="command-3">(
+  set -euo pipefail
+  source ~/.bashrc.d/env.bash
+  : &quot;${MEM0_LAB_DIR:?Run this in the workshop CodeEditor terminal}&quot;
+
+  kubectl get deployment mem0-keycloak --namespace memory &gt;/dev/null
+
+  kubectl patch deployment mem0-keycloak \
+    --namespace memory \
+    --type=strategic \
+    --patch '{
+      &quot;spec&quot;: {
+        &quot;progressDeadlineSeconds&quot;: 1200,
+        &quot;strategy&quot;: {
+          &quot;type&quot;: &quot;Recreate&quot;,
+          &quot;rollingUpdate&quot;: null
+        },
+        &quot;template&quot;: {
+          &quot;spec&quot;: {
+            &quot;containers&quot;: [
+              {
+                &quot;name&quot;: &quot;keycloak&quot;,
+                &quot;resources&quot;: {
+                  &quot;requests&quot;: {&quot;cpu&quot;: &quot;2&quot;, &quot;memory&quot;: &quot;4Gi&quot;},
+                  &quot;limits&quot;: {&quot;cpu&quot;: null, &quot;memory&quot;: &quot;4Gi&quot;}
+                },
+                &quot;startupProbe&quot;: {
+                  &quot;httpGet&quot;: {
+                    &quot;path&quot;: &quot;/health/started&quot;,
+                    &quot;port&quot;: &quot;management&quot;
+                  },
+                  &quot;periodSeconds&quot;: 5,
+                  &quot;timeoutSeconds&quot;: 10,
+                  &quot;failureThreshold&quot;: 180
+                }
+              }
+            ]
+          }
+        }
+      }
+    }'
+
+  kubectl rollout status deployment/mem0-keycloak \
+    --namespace memory \
+    --timeout=1200s
+
+  keycloak_endpoint=&quot;&quot;
+  for attempt in $(seq 1 30); do
+    keycloak_endpoint=&quot;$(kubectl get endpoints mem0-keycloak \
+      --namespace memory \
+      -o jsonpath='{.subsets[0].addresses[0].ip}')&quot;
+    if [ -n &quot;$keycloak_endpoint&quot; ]; then
+      break
+    fi
+    sleep 2
+  done
+  if [ -z &quot;$keycloak_endpoint&quot; ]; then
+    echo &quot;Keycloak has no ready service endpoint; ask a facilitator to inspect it.&quot;
+    exit 1
+  fi
+
+  # Wait for readiness before rerunning preparation, so it retains the patch.
+  &quot;$MEM0_LAB_DIR/scripts/ensure-prerequisites.sh&quot;
+
+  kubectl get deployment mem0-keycloak --namespace memory -o json |
+    jq -e '
+      .spec.template.spec.containers[]
+      | select(.name == &quot;keycloak&quot;)
+      | (.resources.requests.cpu == &quot;2&quot;
+         and .resources.requests.memory == &quot;4Gi&quot;
+         and .resources.limits.memory == &quot;4Gi&quot;)
+    ' &gt;/dev/null
+
+  echo &quot;Keycloak startup workaround is active; preparation is complete.&quot;
+  kubectl get pods --namespace memory \
+    --selector app.kubernetes.io/name=mem0-keycloak
+)
+</code></pre></div>
+<p>Expected ending:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-3">deployment &quot;mem0-keycloak&quot; successfully rolled out
+Mem0 prerequisites are ready:
+[ready] Weather Agent: weather-agent.agents:9000
+[ready] Keycloak: mem0-keycloak.memory
+[ready] StorageClass: auto-ebs-sc
+Keycloak startup workaround is active; preparation is complete.
+</code></pre></div>
+<p><strong>Wait for this block to finish before rerunning preparation yourself.</strong> The block waits for a ready Keycloak endpoint before rerunning the preparation script. Rerunning the old preparation script while Keycloak is still unready can overwrite the resource patch. Repeating the block after readiness is safe.</p>
+<p>Continue to <strong>Step 2: Verify the chapter services</strong> below. The Travel Agent workaround is a separate block later, after Helm deployment verification.</p>
+<h3 id="step-2-verify-the-chapter-services">Step 2: Verify the chapter services</h3>
+<p>Confirm that the Weather Agent and the Memory-owned identity service are ready:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-4" aria-label="Copy command block 4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-4">kubectl get deployment,service -n agents \
+  -l app.kubernetes.io/name=weather-agent
+
+kubectl get deployment/mem0-keycloak \
+  service/mem0-keycloak \
+  persistentvolumeclaim/mem0-keycloak-data \
+  -n memory
+
+kubectl get storageclass auto-ebs-sc -o name
+</code></pre></div>
+<p>The output is similar to the following:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-4">NAME                            READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/weather-agent   1/1     1            1           4m
+
+NAME                    TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/weather-agent   ClusterIP   172.20.10.25   &lt;none&gt;        9000/TCP   4m
+
+NAME                              READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/mem0-keycloak     1/1     1            1           3m
+
+NAME                       TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)   AGE
+service/mem0-keycloak       ClusterIP   172.20.42.18   &lt;none&gt;        80/TCP    3m
+
+NAME                                        STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   AGE
+persistentvolumeclaim/mem0-keycloak-data    Bound    pvc-e2fcdd2a-05c0-48e6-a135-a02e96efb281   2Gi        RWO            auto-ebs-sc    3m
+
+storageclass.storage.k8s.io/auto-ebs-sc
+</code></pre></div>
+<p>After Keycloak is ready, you can rerun the preparation script. While applying the startup workaround, follow the ordering above so the old script does not overwrite it. For a read-only check, use:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-5" aria-label="Copy command block 5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-5">&quot;$MEM0_LAB_DIR/scripts/ensure-prerequisites.sh&quot; --check
+</code></pre></div>
+<p>The later <strong>MCP Gateway &amp; Registry</strong> chapter installs and owns a separate identity stack. You can run or clean up either chapter without changing the other.</p>
+<h2 id="validate-and-build">Validate and build</h2>
+<p>The bootstrap placed the complete lab package in <code>$MEM0_LAB_DIR</code>. It contains the Python services, tests, setup scripts, and Helm chart:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-6" aria-label="Copy command block 6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-6">source ~/.bashrc.d/env.bash
+tree -L 3 &quot;$MEM0_LAB_DIR&quot;
+</code></pre></div>
+<p>The output begins with the packaged services, chart, scripts, and tests:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-5">/home/ec2-user/environment/mem0-memory
+├── chart
+├── scripts
+├── src
+├── tests
+├── Dockerfile
+├── pyproject.toml
+└── uv.lock
+</code></pre></div>
+<h3 id="step-1-run-the-compatibility-suite">Step 1: Run the compatibility suite</h3>
+<p>The tests cover:</p>
+<ul>
+<li>Mem0 <code>2.0.18</code> on Python 3.13</li>
+<li>Qdrant storage and metadata filters</li>
+<li>the Nova Multimodal Embeddings request, response, purpose, Region, and vector-dimension contract</li>
+<li>session, long-term, and procedural memory scopes</li>
+<li>OIDC issuer, client, signature, and subject validation</li>
+<li>isolation between two trusted user identities</li>
+<li>exact dependency resolution from the committed <code>uv.lock</code>.</li>
+</ul>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-7" aria-label="Copy command block 7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-7">uv sync --project &quot;$MEM0_LAB_DIR&quot; --frozen
+uv run --project &quot;$MEM0_LAB_DIR&quot; pytest \
+  -c &quot;$MEM0_LAB_DIR/pyproject.toml&quot; \
+  &quot;$MEM0_LAB_DIR/tests&quot;
+</code></pre></div>
+<p>The explicit configuration and test paths make this command safe to run from
+any directory. Without them, the test runner may inherit settings from another
+project in your current working directory.</p>
+<p>The last line of the output is similar to the following:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-6">30 passed
+</code></pre></div>
+<p>The implementation pins Mem0 in both <code>pyproject.toml</code> and <code>uv.lock</code>. It uses Mem0 directly with a small Nova-aware Bedrock embedding adapter instead of the older <code>strands_tools.mem0_memory</code> helper.</p>
+<h3 id="step-2-create-an-ecr-repository">Step 2: Create an ECR repository</h3>
+<p>Create the repository only if it doesn't exist yet:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-8" aria-label="Copy command block 8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-8">export ECR_REPO_MEM0_NAME=agents-on-eks/mem0-lab
+export ECR_REPO_MEM0_URI=&quot;${ECR_REPO}/${ECR_REPO_MEM0_NAME}&quot;
+
+aws ecr describe-repositories \
+  --repository-names &quot;$ECR_REPO_MEM0_NAME&quot; \
+  --region &quot;$AWS_REGION&quot; &gt;/dev/null 2&gt;&amp;1 ||
+aws ecr create-repository \
+  --repository-name &quot;$ECR_REPO_MEM0_NAME&quot; \
+  --image-scanning-configuration scanOnPush=true \
+  --region &quot;$AWS_REGION&quot;
+</code></pre></div>
+<p>If the repository already exists, the command prints nothing. Otherwise the output is similar to the following:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-7">{
+    &quot;repository&quot;: {
+        &quot;repositoryArn&quot;: &quot;arn:aws:ecr:us-west-2:123456789012:repository/agents-on-eks/mem0-lab&quot;,
+        &quot;registryId&quot;: &quot;123456789012&quot;,
+        &quot;repositoryName&quot;: &quot;agents-on-eks/mem0-lab&quot;,
+        &quot;repositoryUri&quot;: &quot;123456789012.dkr.ecr.us-west-2.amazonaws.com/agents-on-eks/mem0-lab&quot;,
+        [...]
+        &quot;imageScanningConfiguration&quot;: {
+            &quot;scanOnPush&quot;: true
+        },
+        [...]
+    }
+}
+</code></pre></div>
+<h3 id="step-3-build-and-push-the-image">Step 3: Build and push the image</h3>
+<p>One image contains two entry points: <code>mem0-memory-service</code> and <code>mem0-travel-agent</code>. Kubernetes runs them as separate Deployments.</p>
+<p>Refresh the ECR login immediately before pushing:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-9" aria-label="Copy command block 9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-9">aws ecr get-login-password --region &quot;$AWS_REGION&quot; |
+  docker login --username AWS --password-stdin &quot;$ECR_REPO&quot;
+
+docker build &quot;$MEM0_LAB_DIR&quot; -t &quot;${ECR_REPO_MEM0_URI}:latest&quot;
+docker push &quot;${ECR_REPO_MEM0_URI}:latest&quot;
+</code></pre></div>
+<p><strong>ECR authorization expired</strong></p>
+<p>An ECR authorization token is valid for up to 12 hours. If the push returns <code>denied: Your authorization token has expired</code>, repeat only the <code>aws ecr get-login-password | docker login</code> command, then run the <code>docker push</code> again. You do not need to rebuild the image.</p>
+<p>Confirm the image exists:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-10" aria-label="Copy command block 10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-10">aws ecr describe-images \
+  --repository-name &quot;$ECR_REPO_MEM0_NAME&quot; \
+  --region &quot;$AWS_REGION&quot; \
+  --query 'imageDetails[].imageTags'
+</code></pre></div>
+<p>The output is similar to the following:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-8">[
+    [
+        &quot;latest&quot;
+    ]
+]
+</code></pre></div>
+<h2 id="configure-identity-and-iam">Configure identity and IAM</h2>
+<p>This lab separates application identity from AWS workload identity:</p>
+<ul>
+<li><strong>OpenID Connect (OIDC)</strong> answers which traveler owns a memory.</li>
+<li><strong>EKS Pod Identity</strong> grants the pods permission to call Bedrock.</li>
+</ul>
+<p>Keycloak is the chapter's implementation of the OIDC identity provider; it is not a Mem0 component or requirement. The client obtains a token from Keycloak and sends it to the Travel Agent. The Travel Agent validates the token before accepting the prompt and forwards the unchanged bearer token with its memory requests. The Mem0 Memory service validates it again instead of trusting another service to assert the user.</p>
+<h3 id="step-1-add-workshop-users-to-keycloak">Step 1: Add workshop users to Keycloak</h3>
+<p>The setup script configures the chapter-owned <code>mem0</code> realm in <code>mem0-keycloak</code>, creates or updates an OIDC public client named <code>mem0-lab</code>, creates <code>mem0-alice</code> and <code>mem0-bob</code>, and stores their generated workshop passwords in a Kubernetes Secret. You can safely rerun it, but each run resets both users' passwords and updates the <code>mem0-lab-users</code> Secret. Mint fresh tokens using the exercise commands after rerunning it.</p>
+<p>The public client and password grant keep this command-line workshop flow short. In production, use the authorization code flow with Proof Key for Code Exchange (PKCE) instead of collecting user passwords in a client.</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-11" aria-label="Copy command block 11"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-11">&quot;$MEM0_LAB_DIR/scripts/configure-keycloak.sh&quot;
+</code></pre></div>
+<p>On the first run, the output is similar to the following:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-9">Keycloak realm, client, and two isolated workshop users are ready.
+</code></pre></div>
+<p>The services validate the token signature, expiry, issuer, and expected OIDC client ID. The <code>sub</code> claim is the identity provider's stable identifier for the authenticated user. You do not run the owner calculation: after validation, the services automatically derive an opaque memory owner as <code>SHA-256(issuer + separator + subject)</code>. Including the issuer prevents identical subjects from different providers from sharing an owner.</p>
+<p>The hash creates a namespaced, pseudonymous owner identifier; it does not authenticate the request or encrypt the memory. Trust comes from validating the signed token before using its claims.</p>
+<p>The adapter is designed to work with Cognito access tokens because it also understands the standard <code>client_id</code> claim. Changing providers requires new <code>OIDC_ISSUER</code>, <code>OIDC_JWKS_URL</code>, and <code>OIDC_CLIENT_ID</code> values and compatible issuer, subject, client, and signing claims. Because the owner hash includes both issuer and subject, changing providers creates new owner identifiers even when subject values stay the same. If existing memories must follow users, a production migration must explicitly map or migrate them to the new issuer-subject identities.</p>
+<p><strong>Why two users?</strong></p>
+<p>Alice and Bob let you prove that knowing a session ID is not enough to read another person's memory. Every Mem0 query is pinned to the identity derived from the validated token.</p>
+<h3 id="step-2-check-the-prepared-bedrock-pod-identity">Step 2: Check the prepared Bedrock Pod Identity</h3>
+<p>The memory service calls Bedrock for extraction and sends text to Nova Multimodal Embeddings in <code>us-east-1</code>. The Travel Agent calls Bedrock for reasoning from the workshop Region. Both use one Kubernetes ServiceAccount in the isolated <code>memory</code> namespace. Provisioning owns the AWS identity; this command verifies it and prepares Kubernetes objects:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-12" aria-label="Copy command block 12"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-12">&quot;$MEM0_LAB_DIR/scripts/create-pod-identity.sh&quot;
+</code></pre></div>
+<p>The <code>memory</code> namespace already exists from Step 1, so the output is similar to the following:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-10">Prepared Pod Identity verified: arn:aws:iam::123456789012:role/agentic-ai-on-eks-workshop-mem0-memory -&gt; memory/mem0-memory
+namespace/memory unchanged
+serviceaccount/mem0-memory created
+</code></pre></div>
+<p>Verify the association:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-13" aria-label="Copy command block 13"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-13">aws eks list-pod-identity-associations \
+  --cluster-name &quot;$CLUSTER_NAME&quot; \
+  --namespace memory \
+  --service-account mem0-memory \
+  --region &quot;$AWS_REGION&quot;
+</code></pre></div>
+<p>The output is similar to the following:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-11">{
+    &quot;associations&quot;: [
+        {
+            &quot;clusterName&quot;: &quot;agentic-ai-on-eks-workshop&quot;,
+            &quot;namespace&quot;: &quot;memory&quot;,
+            &quot;serviceAccount&quot;: &quot;mem0-memory&quot;,
+            &quot;associationArn&quot;: &quot;arn:aws:eks:us-west-2:123456789012:podidentityassociation/agentic-ai-on-eks-workshop/a-eaahy69j0xvy2tpfp&quot;,
+            &quot;associationId&quot;: &quot;a-eaahy69j0xvy2tpfp&quot;
+        }
+    ]
+}
+</code></pre></div>
+<p>No AWS access keys are stored in the image, chart, or Kubernetes Secret. The role is scoped to the reasoning model resources and the Nova embedding foundation model used by this chapter.</p>
+<h2 id="deploy-with-helm">Deploy with Helm</h2>
+<p>The umbrella chart packages the two workshop services and pins the official Qdrant chart. Helm renders all of them as one release while Kubernetes still runs each component independently.</p>
+<p>List the chart dependency:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-14" aria-label="Copy command block 14"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-14">helm dependency list &quot;$MEM0_LAB_DIR/chart&quot;
+</code></pre></div>
+<p>The output is similar to the following:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-12">NAME    VERSION REPOSITORY                              STATUS
+qdrant  1.19.0  https://qdrant.github.io/qdrant-helm    ok
+</code></pre></div>
+<h3 id="step-1-set-the-image-uri">Step 1: Set the image URI</h3>
+<p>If this is a new terminal, restore the variables from the build section:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-15" aria-label="Copy command block 15"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-15">source ~/.bashrc.d/env.bash
+export ECR_REPO_MEM0_NAME=agents-on-eks/mem0-lab
+export ECR_REPO_MEM0_URI=&quot;${ECR_REPO}/${ECR_REPO_MEM0_NAME}&quot;
+</code></pre></div>
+<h3 id="step-2-install-the-release">Step 2: Install the release</h3>
+<p>The Pod Identity script already created the namespace and ServiceAccount, so tell the chart to use it:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-16" aria-label="Copy command block 16"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-16">helm upgrade --install mem0-memory &quot;$MEM0_LAB_DIR/chart&quot; \
+  --namespace memory \
+  --set image.repository=&quot;$ECR_REPO_MEM0_URI&quot; \
+  --set image.tag=latest \
+  --set serviceAccount.create=false \
+  --set aws.region=&quot;$AWS_REGION&quot; \
+  --set aws.embeddingRegion=us-east-1 \
+  --set aws.bedrockModelId=&quot;$BEDROCK_MODEL_ID&quot; \
+  --wait --timeout 15m
+</code></pre></div>
+<p>The EKS workloads remain in <code>us-west-2</code>. The chart uses a separate Bedrock Runtime client in <code>us-east-1</code> for <code>amazon.nova-2-multimodal-embeddings-v1:0</code>, requests 1,024-dimension vectors, and stores them in the versioned <code>travel_memories_nova_v1</code> Qdrant collection. That prevents Nova vectors from being mixed with vectors from another embedding model. Nova supports multiple media types, but this exercise intentionally sends text only.</p>
+<p>Allow a few minutes on first install. The output is similar to the following:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-13">Release &quot;mem0-memory&quot; does not exist. Installing it now.
+NAME: mem0-memory
+NAMESPACE: memory
+STATUS: deployed
+REVISION: 1
+</code></pre></div>
+<p>The chart:</p>
+<ul>
+<li>generates a Qdrant API key</li>
+<li>creates a 5 GiB encrypted EBS-backed PVC through <code>auto-ebs-sc</code></li>
+<li>exposes Qdrant and Mem0 only as <code>ClusterIP</code> services</li>
+<li>adds a NetworkPolicy that allows Qdrant ingress only from the memory service</li>
+<li>adds a NetworkPolicy that allows memory-service ingress only from the memory-aware Travel Agent.</li>
+</ul>
+<p><strong>What the NetworkPolicies do and don't cover</strong></p>
+<p>A NetworkPolicy restricts traffic only when the cluster enforces NetworkPolicy. This lab doesn't verify enforcement on the EKS Auto Mode nodes that run these pods, so treat the two policies as declared intent rather than a tested boundary. The Travel Agent has no ingress policy: any pod in the cluster can reach it, and it relies on validating the OIDC access token on every request.</p>
+<h4 id="if-mem0-starts-before-qdrant">If Mem0 starts before Qdrant</h4>
+<p>The existing event build can start Mem0 before Qdrant is listening. Its logs may briefly show:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-14">qdrant_client.http.exceptions.ResponseHandlingException: [Errno 111] Connection refused
+ERROR:    Application startup failed. Exiting.
+</code></pre></div>
+<p>Let the Helm command's <code>--wait --timeout 15m</code> finish. Kubernetes can retry Mem0 once Qdrant is ready. If Helm succeeds and every workload passes Step 3, continue to Step 4.</p>
+<p>If Helm times out and Mem0 is still failing because Qdrant was unavailable, run:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-17" aria-label="Copy command block 17"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-17">kubectl rollout status statefulset/mem0-qdrant \
+  --namespace memory \
+  --timeout=600s
+
+kubectl rollout restart deployment/mem0-memory \
+  --namespace memory
+
+kubectl rollout status deployment/mem0-memory \
+  --namespace memory \
+  --timeout=600s
+</code></pre></div>
+<p>Then rerun the <strong>entire Helm install command in Step 2 above</strong> so Helm records a successful release. Continue in order through <strong>Step 3: Verify the deployment</strong> and <strong>Step 4: Apply the Travel Agent live-event workaround</strong>. If another workload fails or either rollout still fails, ask a facilitator to inspect its pod logs and events.</p>
+<h3 id="step-3-verify-the-deployment">Step 3: Verify the deployment</h3>
+<p>List the pods, services, and volume claim, then wait for each workload to finish rolling out:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-18" aria-label="Copy command block 18"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-18">kubectl get pods,services,pvc -n memory
+kubectl rollout status deployment/mem0-keycloak -n memory --timeout=1200s
+kubectl rollout status deployment/mem0-memory -n memory --timeout=600s
+kubectl rollout status deployment/memory-travel-agent -n memory --timeout=600s
+kubectl rollout status statefulset/mem0-qdrant -n memory --timeout=600s
+</code></pre></div>
+<p>All four workloads should be ready. The output is similar to the following:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-15">NAME                                       READY   STATUS    RESTARTS   AGE
+pod/mem0-keycloak-746b9c7dc7-g6mqk         1/1     Running   0          7m12s
+pod/mem0-memory-79bcdddf67-zf8bb           1/1     Running   0          2m42s
+pod/mem0-qdrant-0                          1/1     Running   0          2m42s
+pod/memory-travel-agent-7dff9d95fc-c4pq6   1/1     Running   0          2m42s
+
+NAME                           TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)                      AGE
+service/mem0-keycloak          ClusterIP   172.20.42.18     &lt;none&gt;        80/TCP                       7m12s
+service/mem0-memory            ClusterIP   172.20.143.27    &lt;none&gt;        8080/TCP                     2m42s
+service/mem0-qdrant            ClusterIP   172.20.88.161    &lt;none&gt;        6333/TCP,6334/TCP,6335/TCP   2m42s
+service/mem0-qdrant-headless   ClusterIP   None             &lt;none&gt;        6333/TCP,6334/TCP,6335/TCP   2m42s
+service/memory-travel-agent    ClusterIP   172.20.61.204    &lt;none&gt;        3000/TCP                     2m42s
+
+NAME                                                 STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/mem0-keycloak-data              Bound    pvc-e2fcdd2a-05c0-48e6-a135-a02e96efb281   2Gi        RWO            auto-ebs-sc    &lt;unset&gt;                 7m12s
+persistentvolumeclaim/qdrant-storage-mem0-qdrant-0   Bound    pvc-542f17cb-f148-4881-b81b-96a658fd1bc7   5Gi        RWO            auto-ebs-sc    &lt;unset&gt;                 2m42s
+deployment &quot;mem0-keycloak&quot; successfully rolled out
+deployment &quot;mem0-memory&quot; successfully rolled out
+deployment &quot;memory-travel-agent&quot; successfully rolled out
+partitioned roll out complete: 1 new pods have been updated...
+</code></pre></div>
+<p><strong>First startup takes longer</strong></p>
+<p>Karpenter may add capacity, Keycloak and Qdrant must attach their EBS volumes, and Mem0 performs an initial Bedrock call to create the Travel Agent's procedural memory. Watch progress with <code>kubectl get pods -n memory -w</code>.</p>
+<p>If a pod doesn't become ready, check its logs and events:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-19" aria-label="Copy command block 19"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-19">kubectl logs deployment/mem0-keycloak -n memory
+kubectl logs deployment/mem0-memory -n memory
+kubectl logs deployment/memory-travel-agent -n memory
+kubectl describe pod -n memory -l app.kubernetes.io/name=mem0-memory
+</code></pre></div>
+<p><a name="copy-and-run-this-entire-block"></a></p>
+<h3 id="step-4-apply-the-travel-agent-live-event-workaround">Step 4: Apply the Travel Agent live-event workaround</h3>
+<p><strong>Run this block after Step 3 and before the first exercise prompt, even if you have not seen an error.</strong></p>
+<p>In the existing event build, long Travel Agent requests can block the application event loop. The HTTP liveness check shares that event loop, so Kubernetes can restart a busy agent before the answer returns. Increasing the HTTP probe timeout alone does not reliably cover a long request.</p>
+<p>This patch changes the live Travel Agent Deployment's <strong>liveness probe to TCP</strong>, which checks that its process is listening. <strong>HTTP readiness remains unchanged</strong>, and Kubernetes can temporarily mark the pod unready while it is busy. Authentication and memory behavior are retained.</p>
+<p>Copy and run the entire block in your command terminal:</p>
+<div class="code-block live-fix"><div class="code-toolbar"><span>Travel Agent live fix · Bash</span><button type="button" class="copy-button" data-copy="command-20" aria-label="Copy command block 20"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Travel Agent live fix · Bash"><code class="language-bash" id="command-20">(
+  set -euo pipefail
+
+  namespace=&quot;memory&quot;
+  deployment=&quot;memory-travel-agent&quot;
+
+  kubectl get deployment &quot;$deployment&quot; \
+    --namespace &quot;$namespace&quot; &gt;/dev/null
+
+  kubectl patch deployment &quot;$deployment&quot; \
+    --namespace &quot;$namespace&quot; \
+    --type=strategic \
+    --patch '{
+      &quot;spec&quot;: {
+        &quot;template&quot;: {
+          &quot;spec&quot;: {
+            &quot;containers&quot;: [
+              {
+                &quot;name&quot;: &quot;travel-agent&quot;,
+                &quot;livenessProbe&quot;: {
+                  &quot;httpGet&quot;: null,
+                  &quot;tcpSocket&quot;: {
+                    &quot;port&quot;: &quot;http&quot;
+                  },
+                  &quot;initialDelaySeconds&quot;: 20,
+                  &quot;periodSeconds&quot;: 10,
+                  &quot;timeoutSeconds&quot;: 5,
+                  &quot;failureThreshold&quot;: 6
+                }
+              }
+            ]
+          }
+        }
+      }
+    }'
+
+  kubectl rollout status &quot;deployment/$deployment&quot; \
+    --namespace &quot;$namespace&quot; \
+    --timeout=600s
+
+  kubectl get deployment &quot;$deployment&quot; \
+    --namespace &quot;$namespace&quot; \
+    -o json |
+    jq -e '
+      .spec.template.spec.containers[]
+      | select(.name == &quot;travel-agent&quot;)
+      | (.livenessProbe.tcpSocket.port == &quot;http&quot;
+         and (.livenessProbe.httpGet == null))
+    ' &gt;/dev/null
+
+  echo &quot;Travel Agent live-event workaround is active.&quot;
+  kubectl get pods \
+    --namespace &quot;$namespace&quot; \
+    --selector app.kubernetes.io/name=memory-travel-agent \
+    -o custom-columns='NAME:.metadata.name,READY:.status.containerStatuses[0].ready,RESTARTS:.status.containerStatuses[0].restartCount'
+)
+</code></pre></div>
+<p>Expected ending:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-16">deployment &quot;memory-travel-agent&quot; successfully rolled out
+Travel Agent live-event workaround is active.
+NAME                                   READY   RESTARTS
+memory-travel-agent-xxxxxxxxxx-xxxxx   true    0
+</code></pre></div>
+<p>The patch is idempotent. Repeating it can print <code>patched (no change)</code>.</p>
+<p><strong>If you rerun Helm at any point, repeat Step 3 and this Step 4 before returning to the exercises.</strong> Helm owns the Deployment manifest and can replace this live probe patch.</p>
+<p>If a Travel Agent port forward was already running, stop it with <strong>Ctrl+C</strong> in that terminal and restart it using <strong>Exercise memory → Step 1</strong> below. The patch rolls out a new pod. If no port forward is running yet, start the two forwards at the next step.</p>
+<h2 id="exercise-memory">Exercise memory</h2>
+<p>Apply the Travel Agent patch in the deployment section <strong>before sending the first prompt</strong>, even if no error has occurred. If you rerun Helm, verify the workloads and apply the patch again first.</p>
+<p>You will teach Alice a preference, recall it in the same and a new session, verify that Bob cannot read it, inspect all three memory scopes, and prove that Qdrant retains the records after a pod restart.</p>
+<p>For each prompt below, the response must report <strong><code>Memory status: available</code></strong>. A useful-looking answer alone does not prove that memory worked: the Travel Agent can still answer when recall or storage is unavailable.</p>
+<h3 id="step-1-start-the-two-port-forwards">Step 1: Start the two port forwards</h3>
+<p>In <strong>Terminal 1</strong>, forward the chapter-owned Keycloak service:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-21" aria-label="Copy command block 21"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-21">kubectl port-forward svc/mem0-keycloak -n memory 18081:80
+</code></pre></div>
+<p>Keep this terminal running.</p>
+<p>If port <code>18081</code> is already in use, check whether an existing forward still works:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-22" aria-label="Copy command block 22"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-22">curl -fsS \
+  http://localhost:18081/realms/mem0/.well-known/openid-configuration \
+  | jq -r .issuer
+</code></pre></div>
+<p>If it prints <code>http://localhost/realms/mem0</code> and you have not cleaned up and recreated the lab, keep that forward. If it fails, stop the old forward with <strong>Ctrl+C</strong> in its terminal and start it again. If you cannot find the terminal, use <code>sudo ss -ltnp | grep ':18081'</code> to identify the listener and ask a facilitator for help.</p>
+<p>In <strong>Terminal 2</strong>, forward the Travel Agent:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-23" aria-label="Copy command block 23"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-23">kubectl port-forward svc/memory-travel-agent -n memory 3001:3000
+</code></pre></div>
+<p>Keep this terminal running. If you started this forward before applying the Travel Agent patch, stop it with <strong>Ctrl+C</strong> and run the command again: the patch rolls out a new pod.</p>
+<p>Use <strong>Terminal 3</strong> as your command terminal for Steps 2–7. Restore the workshop environment there:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-24" aria-label="Copy command block 24"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-24">source ~/.bashrc.d/env.bash
+</code></pre></div>
+<p>After a lab cleanup and restart, stop and recreate all old port forwards at their documented steps. Local listeners can survive deletion of the pods they previously reached.</p>
+<h3 id="step-2-teach-alice-a-preference">Step 2: Teach Alice a preference</h3>
+<p>In your command terminal, mint Alice's access token and state her preferences:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-25" aria-label="Copy command block 25"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-25">source ~/.bashrc.d/env.bash
+ALICE_TOKEN=&quot;$(&quot;$MEM0_LAB_DIR/scripts/mint-token.sh&quot; alice)&quot; &amp;&amp;
+
+curl -sS http://localhost:3001/prompt \
+  -H &quot;Authorization: Bearer $ALICE_TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;session_id&quot;: &quot;alice-sf-trip&quot;,
+    &quot;text&quot;: &quot;Remember that I prefer museums and vegetarian restaurants. I am planning a trip to San Francisco.&quot;
+  }' | jq -r '
+    if .detail then
+      &quot;Request failed: \(.detail)&quot;
+    else
+      .text,
+      &quot;----------------------------------------&quot;,
+      &quot;Session:       \(.session_id)&quot;,
+      &quot;Memory used:   \(.memory_used)&quot;,
+      &quot;Memory status: \(.memory_status)&quot;
+    end
+  '
+</code></pre></div>
+<p>The model's response varies. The ending should look like:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-17">----------------------------------------
+Session:       alice-sf-trip
+Memory used:   true
+Memory status: available
+</code></pre></div>
+<p>The <code>&amp;&amp;</code> prevents the prompt from running if token minting fails. If Keycloak reports that the account is not fully set up, run the following once, then repeat the prompt command:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-26" aria-label="Copy command block 26"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-26">&quot;$MEM0_LAB_DIR/scripts/configure-keycloak.sh&quot;
+</code></pre></div>
+<p>The first request can already show <code>Memory used: true</code> because the Travel Agent's shared procedural memory was seeded at startup. After generating the answer, Mem0 stores this exchange as Alice's session memory and extracts durable preferences as her long-term memory.</p>
+<h3 id="step-3-recall-within-the-session">Step 3: Recall within the session</h3>
+<p>Mint a fresh token and ask a question in the same session without repeating the destination or preferences:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-27" aria-label="Copy command block 27"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-27">ALICE_TOKEN=&quot;$(&quot;$MEM0_LAB_DIR/scripts/mint-token.sh&quot; alice)&quot; &amp;&amp;
+
+curl -sS http://localhost:3001/prompt \
+  -H &quot;Authorization: Bearer $ALICE_TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;session_id&quot;: &quot;alice-sf-trip&quot;,
+    &quot;text&quot;: &quot;What should I do and pack this weekend?&quot;
+  }' | jq -r '
+    if .detail then
+      &quot;Request failed: \(.detail)&quot;
+    else
+      .text,
+      &quot;----------------------------------------&quot;,
+      &quot;Session:       \(.session_id)&quot;,
+      &quot;Memory used:   \(.memory_used)&quot;,
+      &quot;Memory status: \(.memory_status)&quot;
+    end
+  '
+</code></pre></div>
+<p>Check that the response recalls Alice's San Francisco trip and museum or vegetarian dining preferences, and ends with:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-18">Session:       alice-sf-trip
+Memory used:   true
+Memory status: available
+</code></pre></div>
+<p>The agent may ask for exact travel dates before calling the Weather Agent. That is expected; check the recalled preferences and memory status. When it has the destination and dates needed for weather advice, it can call the Weather Agent over A2A.</p>
+<h3 id="step-4-recall-across-a-new-session">Step 4: Recall across a new session</h3>
+<p>Use a different session ID for Alice:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-28" aria-label="Copy command block 28"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-28">ALICE_TOKEN=&quot;$(&quot;$MEM0_LAB_DIR/scripts/mint-token.sh&quot; alice)&quot; &amp;&amp;
+
+curl -sS http://localhost:3001/prompt \
+  -H &quot;Authorization: Bearer $ALICE_TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;session_id&quot;: &quot;alice-new-session&quot;,
+    &quot;text&quot;: &quot;Plan a day in San Francisco based on what you know about my preferences.&quot;
+  }' | jq -r '
+    if .detail then
+      &quot;Request failed: \(.detail)&quot;
+    else
+      .text,
+      &quot;----------------------------------------&quot;,
+      &quot;Session:       \(.session_id)&quot;,
+      &quot;Memory used:   \(.memory_used)&quot;,
+      &quot;Memory status: \(.memory_status)&quot;
+    end
+  '
+</code></pre></div>
+<p>The answer should use Alice's museum and vegetarian dining preferences without being told them again. Its ending should show:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-19">Session:       alice-new-session
+Memory used:   true
+Memory status: available
+</code></pre></div>
+<p>The old transcript belongs to <code>alice-sf-trip</code>. The extracted long-term preferences belong to Alice and follow her into <code>alice-new-session</code>.</p>
+<h3 id="step-5-prove-bob-cannot-read-alices-memory">Step 5: Prove Bob cannot read Alice's memory</h3>
+<p>Deliberately reuse Alice's session ID with Bob's access token:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-29" aria-label="Copy command block 29"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-29">BOB_TOKEN=&quot;$(&quot;$MEM0_LAB_DIR/scripts/mint-token.sh&quot; bob)&quot; &amp;&amp;
+
+curl -sS http://localhost:3001/prompt \
+  -H &quot;Authorization: Bearer $BOB_TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d '{
+    &quot;session_id&quot;: &quot;alice-sf-trip&quot;,
+    &quot;text&quot;: &quot;What travel preferences do you remember about me?&quot;
+  }' | jq -r '
+    if .detail then
+      &quot;Request failed: \(.detail)&quot;
+    else
+      .text,
+      &quot;----------------------------------------&quot;,
+      &quot;Session:       \(.session_id)&quot;,
+      &quot;Memory used:   \(.memory_used)&quot;,
+      &quot;Memory status: \(.memory_status)&quot;
+    end
+  '
+</code></pre></div>
+<p>The response should say that it has no personal travel preferences for Bob. <strong>Alice's museum and vegetarian restaurant preferences must not appear as Bob's remembered preferences.</strong> The ending can still show:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-20">Session:       alice-sf-trip
+Memory used:   true
+Memory status: available
+</code></pre></div>
+<p>The shared procedural memory is available to both travelers, so <code>Memory used: true</code> alone does not indicate a leak. The service combines the session ID with the trusted OIDC identity before querying personal memory; knowing another user's session ID is insufficient.</p>
+<h3 id="step-6-inspect-the-memory-scopes">Step 6: Inspect the memory scopes</h3>
+<p>Open <strong>Terminal 4</strong> and forward the private Memory service:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-30" aria-label="Copy command block 30"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-30">kubectl port-forward svc/mem0-memory -n memory 8082:8080
+</code></pre></div>
+<p>Keep it running and return to your command terminal. This port forward reaches the pod through the Kubernetes API server and kubelet.</p>
+<p>List Alice's memories:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-31" aria-label="Copy command block 31"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-31">source ~/.bashrc.d/env.bash
+ALICE_TOKEN=&quot;$(&quot;$MEM0_LAB_DIR/scripts/mint-token.sh&quot; alice)&quot; &amp;&amp;
+
+curl -sS \
+  &quot;http://localhost:8082/v1/memories?session_id=alice-sf-trip&quot; \
+  -H &quot;Authorization: Bearer $ALICE_TOKEN&quot; | jq
+</code></pre></div>
+<p>Check for <code>principal: "mem0-alice"</code> and these three arrays under <code>memories</code>:</p>
+<ul>
+<li><strong><code>session</code></strong>: exact messages scoped to Alice and <code>alice-sf-trip</code>.</li>
+<li><strong><code>long_term</code></strong>: extracted facts scoped to Alice, including the trip and her preferences.</li>
+<li><strong><code>procedures</code></strong>: operating instructions scoped to the Travel Agent and shared across travelers.</li>
+</ul>
+<p>The extracted wording and record IDs vary. Keep this output visible so you can compare the memory IDs after Step 7.</p>
+<p>Now query the same session with Bob's identity:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-32" aria-label="Copy command block 32"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-32">BOB_TOKEN=&quot;$(&quot;$MEM0_LAB_DIR/scripts/mint-token.sh&quot; bob)&quot; &amp;&amp;
+
+curl -sS \
+  &quot;http://localhost:8082/v1/memories?session_id=alice-sf-trip&quot; \
+  -H &quot;Authorization: Bearer $BOB_TOKEN&quot; | jq
+</code></pre></div>
+<p>The principal must be <code>mem0-bob</code>, and Alice's personal preferences must be absent. Bob can have his own session records from Step 5, including his prompt and the answer, even though you deliberately used the string <code>alice-sf-trip</code>. Do not expect Bob's session array to be empty. His <code>procedures</code> array can contain the same shared operating instructions as Alice's.</p>
+<h3 id="step-7-prove-qdrant-persistence">Step 7: Prove Qdrant persistence</h3>
+<p>Restart Qdrant and wait for it to become ready:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-33" aria-label="Copy command block 33"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-33">kubectl rollout restart statefulset/mem0-qdrant -n memory
+kubectl rollout status statefulset/mem0-qdrant -n memory --timeout=600s
+</code></pre></div>
+<p>Expected output includes:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-21">statefulset.apps/mem0-qdrant restarted
+partitioned roll out complete: 1 new pods have been updated...
+</code></pre></div>
+<p>Repeat Alice's memory request through the existing <code>8082</code> Memory service forward:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-34" aria-label="Copy command block 34"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-34">ALICE_TOKEN=&quot;$(&quot;$MEM0_LAB_DIR/scripts/mint-token.sh&quot; alice)&quot; &amp;&amp;
+
+curl -sS \
+  &quot;http://localhost:8082/v1/memories?session_id=alice-sf-trip&quot; \
+  -H &quot;Authorization: Bearer $ALICE_TOKEN&quot; | jq
+</code></pre></div>
+<p>Alice's session and long-term memories, including their IDs, should remain. Qdrant's StatefulSet reattaches its EBS-backed persistent volume when its pod is replaced.</p>
+<p><strong>Memory status troubleshooting:</strong> <code>recall-unavailable</code> or <code>write-unavailable</code> means that a memory operation failed even if the agent returned text. Wait until the four workloads are ready, inspect the Memory service logs if needed, and repeat the affected exercise with a fresh token. Invalid or expired identity tokens receive HTTP 401; use the token-minting command in each step to obtain a fresh token.</p>
+<h2 id="clean-up-the-memory-lab">Clean up the memory lab</h2>
+<p>Run cleanup only when you have finished the memory exercises and no other chapter still needs a Weather Agent that this preparation created. This cleanup <strong>deletes the lab's stored memories and chapter-owned Keycloak users and data</strong>.</p>
+<h3 id="step-1-stop-the-port-forwards">Step 1: Stop the port forwards</h3>
+<p>Press <strong>Ctrl+C</strong> in each port-forward terminal:</p>
+<ul>
+<li>Keycloak: local port <code>18081</code>.</li>
+<li>Travel Agent: local port <code>3001</code>.</li>
+<li>Memory service: local port <code>8082</code>, if you started it.</li>
+</ul>
+<p>The cleanup script removes Kubernetes resources but can leave local port-forward listeners running. Stop them first so another attempt cannot connect to a deleted pod or fail with an address-in-use error.</p>
+<h3 id="step-2-run-the-cleanup-script">Step 2: Run the cleanup script</h3>
+<p>In your command terminal:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-35" aria-label="Copy command block 35"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-35">source ~/.bashrc.d/env.bash
+&quot;$MEM0_LAB_DIR/scripts/cleanup.sh&quot;
+</code></pre></div>
+<p>Run this while the <code>mem0-prerequisite-state</code> ConfigMap still exists; the script uses it to decide which prerequisite resources belong to this lab. Do not manually delete the <code>memory</code> namespace first.</p>
+<p>The script removes the Mem0 Helm release, Qdrant data, the Memory-owned Keycloak deployment and data volume, the <code>memory</code> namespace, and the chapter ECR repository. Provisioned identities and base images remain in place.</p>
+<p>If preparation created the Weather Agent, cleanup removes that Kubernetes workload. An existing Weather Agent that preparation reused is retained. A preparation-created StorageClass is removed only when no remaining PVC uses it. The script does not inspect or modify the MCP Gateway &amp; Registry chapter.</p>
+<p>Expected final line:</p>
+<div class="code-block output-block"><div class="code-toolbar"><span>Output / reference</span></div><pre tabindex="0" aria-label="Output / reference"><code class="language-text" id="output-22">Mem0 cleanup complete. Provisioned identities and base images retained.
+</code></pre></div>
+<p>You can rerun cleanup; resources that are already absent are skipped.</p>
+<h3 id="restarting-the-lab">Restarting the lab</h3>
+<p>After cleanup, start again at <strong>Prepare lab dependencies</strong> and follow every section in order. Rebuild and push the image, configure identity and IAM again, install and verify Helm, and apply the Travel Agent workaround again. Use the Keycloak startup block during preparation if needed.</p>
+<p>Restart the port forwards only at their documented exercise steps, and mint fresh Alice/Bob tokens with the commands provided there.</p>
+<h2 id="troubleshooting-and-completion-checks">Troubleshooting and completion checks</h2>
+<ul>
+<li><strong>Keycloak preparation is slow or times out:</strong> use the startup block inside <strong>Prepare lab dependencies</strong>, after <code>deployment/mem0-keycloak</code> exists. Wait for that block to finish before rerunning preparation. Do not postpone it until Helm installation.</li>
+<li><strong>ECR token expired:</strong> repeat the ECR login command from <strong>Validate and build</strong>, then push the already-built image again.</li>
+<li><strong>Mem0 cannot connect to Qdrant on first install:</strong> follow the recovery under <strong>Deploy with Helm → Step 2</strong>, rerun Helm, verify all workloads, and then reapply the Travel Agent patch.</li>
+<li><strong>A Travel Agent request or port forward was interrupted:</strong> stop the request, repeat the Travel Agent patch, restart its port forward, mint a fresh token, and retry the affected exercise. A liveness-related restart can show an HTTP <code>/health</code> timeout followed by <code>Container travel-agent failed liveness probe, will be restarted</code>.</li>
+<li><strong>A prompt reports <code>recall-unavailable</code> or <code>write-unavailable</code>:</strong> memory failed even if the answer looks useful. Check the Memory service logs and readiness before retrying. Each of the four prompt steps must report <code>Memory status: available</code>.</li>
+<li><strong>Bob has session records:</strong> that is expected after Step 5. Confirm Alice's personal preferences are absent from Bob's memories.</li>
+<li><strong>The model asks for dates:</strong> that is expected before weather-dependent advice. Check that it recalls Alice's preferences.</li>
+</ul>
+<p>To inspect workload readiness, logs, and events:</p>
+<div class="code-block"><div class="code-toolbar"><span>Bash · command</span><button type="button" class="copy-button" data-copy="command-36" aria-label="Copy command block 36"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Bash · command"><code class="language-bash" id="command-36">kubectl get pods -n memory
+kubectl logs deployment/mem0-keycloak -n memory --tail=100
+kubectl logs deployment/mem0-memory -n memory --tail=100
+kubectl logs deployment/memory-travel-agent -n memory --tail=100
+kubectl describe pod -n memory \
+  -l app.kubernetes.io/name=memory-travel-agent
+</code></pre></div>
+<p>If you use <code>kubectl get pods -n memory -w</code> to watch startup, stop the watch with <strong>Ctrl+C</strong> before continuing. If a workload remains unready after the recovery steps, ask a facilitator to inspect it.</p>
+<p>You have completed the lab when Alice's preferences can be recalled within and across sessions, Bob cannot see them, the memory API shows the expected scopes, and Alice's memory records survive the Qdrant pod restart.</p>
+<h3 id="validation-context">Validation context</h3>
+<p>The existing package and live workarounds were exercised on a <code>us-west-2</code> test event on <strong>December 2, 2026</strong>. That run cleaned up and reran the lab in the published order: the existing package's <strong>30 compatibility tests passed</strong>, all four prompt steps reported available memory, Alice/Bob memory owners were distinct, and Alice's memory IDs were unchanged after replacing the Qdrant pod. An additional Weather Agent call completed over A2A with HTTP 200, and an unauthenticated prompt returned HTTP 401. The patched Travel Agent had zero restarts throughout those exercises; repeating its patch reported <code>patched (no change)</code>.</p>
+<p>In a separate Keycloak startup check that day, the resource patch moved Keycloak from an overloaded two-vCPU node to another node. It became Ready in 66 seconds with zero restarts and retained its existing PVC and data. Actual startup time depends on available node and storage capacity.</p>
+<p>This combined guide preserves those live patch blocks and incorporates the complete lab sequence. The December 2 runtime results refer to the previously verified package and patches; editorial validation of this combined page does not represent another live execution.</p></article>
+<footer class="page-footer">OPN407 · Complete Mem0 lab for the existing Workshop Studio event build. Source and revision history are available in the <a href="https://gist.github.com/dwexpertkg/8a4ee7345fd7040a2c14b64478ede1e7">workshop guide gist</a>.<br><a href="./index.html" download="OPN407-Mem0-Lab.html">Download this HTML guide</a> for offline use. Command content is preserved from the published participant guide.</footer>
+</main>
+</div>
+<div class="toast" id="copy-status" role="status" aria-live="polite" aria-atomic="true"></div>
+<script>
+(() => {
+  'use strict';
+  const toast = document.getElementById('copy-status');
+  let toastTimer;
+  const timers = new WeakMap();
+
+  function announce(message) {
+    clearTimeout(toastTimer);
+    toast.textContent = message;
+    toast.classList.add('visible');
+    toastTimer = setTimeout(() => toast.classList.remove('visible'), 2600);
+  }
+
+  function legacyCopy(text) {
+    const active = document.activeElement;
+    const helper = document.createElement('textarea');
+    helper.value = text;
+    helper.className = 'clipboard-helper';
+    helper.setAttribute('readonly', '');
+    helper.setAttribute('aria-label', 'Command to copy');
+    document.body.appendChild(helper);
+    helper.select();
+    helper.setSelectionRange(0, helper.value.length);
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch (_) {
+      copied = false;
+    } finally {
+      helper.remove();
+      if (active && typeof active.focus === 'function') active.focus({ preventScroll: true });
+    }
+    return copied;
+  }
+
+  document.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-copy]');
+    if (!button) return;
+    const code = document.getElementById(button.dataset.copy);
+    if (!code) return;
+    const text = code.textContent;
+    const label = button.querySelector('span');
+    clearTimeout(timers.get(button));
+    let copied = false;
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch (_) {
+        copied = legacyCopy(text);
+      }
+    } else {
+      copied = legacyCopy(text);
+    }
+    if (copied) {
+      button.dataset.state = 'copied';
+      label.textContent = 'Copied';
+      announce('Command copied to clipboard.');
+    } else {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      button.dataset.state = 'manual';
+      label.textContent = 'Selected — copy now';
+      announce('Command selected. Press Control+C, or Command+C on Mac, to copy.');
+    }
+    timers.set(button, setTimeout(() => {
+      delete button.dataset.state;
+      label.textContent = 'Copy';
+    }, 3000));
+  });
+
+  const sections = [...document.querySelectorAll('.guide > h2[id]')];
+  const navLinks = [...document.querySelectorAll('.lab-nav a')];
+  const observer = new IntersectionObserver(() => {
+    let current = sections[0];
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top <= window.innerHeight * 0.4) current = section;
+    }
+    for (const link of navLinks) {
+      if (current && link.hash === '#' + current.id) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+  }, { rootMargin: '-10% 0px -50% 0px', threshold: [0, 1] });
+  sections.forEach(section => observer.observe(section));
+
+  document.querySelectorAll('.mobile-nav a').forEach(link => {
+    link.addEventListener('click', () => document.querySelector('.mobile-nav').removeAttribute('open'));
+  });
+})();
+</script>
+<!-- Markdown source SHA-256: 9621b395417735a84f95b7abd94647f0b87590e4ae7291e8e7ba81ddd2ad3c36 -->
+</body>
+</html>
