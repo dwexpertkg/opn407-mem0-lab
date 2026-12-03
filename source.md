@@ -12,7 +12,7 @@ Run the commands in the event's **CodeEditor terminals**, using the provided wor
 
 ### Follow this order
 
-1. [Prepare lab dependencies](#prepare-lab-dependencies), including the Keycloak startup workaround if needed.
+1. [Prepare lab dependencies](#prepare-lab-dependencies), with the Keycloak startup fix included in the preparation command.
 2. [Validate and build](#validate-and-build).
 3. [Configure identity and IAM](#configure-identity-and-iam).
 4. [Deploy with Helm](#deploy-with-helm), then apply the included Travel Agent workaround before the first prompt.
@@ -135,53 +135,9 @@ The prerequisite script owns that preparation. It validates the base workshop en
 
 ### Step 1: Check and prepare the dependencies
 
-Run this from a command terminal:
+**Copy and run this entire block once in one CodeEditor command terminal.** It includes the Keycloak startup fix before dependency preparation waits for readiness. Keep this terminal open until it prints **Preparation complete; Keycloak startup fix verified.**
 
-```bash
-source ~/.bashrc.d/env.bash
-"$MEM0_LAB_DIR/scripts/ensure-prerequisites.sh"
-```
-
-On a clean workshop environment, the script:
-
-1. creates the encrypted `auto-ebs-sc` StorageClass when it is missing.
-2. builds and pushes the Weather Agent image, verifies its prepared Pod Identity, and deploys it into `agents`.
-3. deploys pinned Keycloak `26.8.0` as `mem0-keycloak` in `memory`, with its development database on a chapter-owned EBS volume.
-
-If the Weather Agent already exists, the script verifies it and leaves it unchanged. The Keycloak deployment, Service, administrator Secret, and data volume belong only to the Memory chapter.
-
-**Allow time for first startup**
-
-The direct-start path builds the Weather Agent, attaches storage, and starts Keycloak. Karpenter may need to add capacity. This chapter does not install or depend on CloudNativePG, the Keycloak Operator, or PostgreSQL. The Registry, Gateway, Auth Server, their Keycloak instance, and their databases are not installed by this chapter.
-
-**Workshop identity deployment**
-
-This chapter uses Keycloak development mode with its `dev-file` database to keep the lab self-contained. The EBS volume preserves user subjects across pod restarts. For production, run Keycloak in production mode with TLS and a supported external database.
-
-The final output is similar to the following:
-
-```text
-Mem0 prerequisites are ready:
-[ready] Weather Agent: weather-agent.agents:9000
-[ready] Keycloak: mem0-keycloak.memory
-[ready] StorageClass: auto-ebs-sc
-```
-
-<a name="keycloak-startup-patch-during-prepare-lab-dependencies"></a>
-
-#### Keycloak startup workaround for this event build
-
-Use this block **during dependency preparation**, if `deployment/mem0-keycloak` has been created but remains unready, restarts repeatedly, or the preparation command reports:
-
-```text
-deployment "mem0-keycloak" exceeded its progress deadline
-```
-
-Startup-probe events can show connection refused on port `9000`. The existing event package reserves only **0.5 CPU and 1 GiB of memory** for Keycloak, with a 2 GiB memory limit. On a busy node, Keycloak can be restarted before its Quarkus startup build finishes.
-
-The block below reserves **2 CPUs and 4 GiB of memory**, sets the memory limit to **4 GiB**, gives the startup probe a nominal **15-minute** budget, and extends the deployment progress deadline and rollout wait to **20 minutes**. EKS Auto Mode may provision suitable node capacity. The existing image, administrator Secret, realm data, and PVC are retained. The `Recreate` strategy prevents two Keycloak processes from writing to its development database at once.
-
-If the original preparation command is still waiting, open **another CodeEditor terminal** for this block. If it has already timed out, use your command terminal. Run the block only after the Deployment exists. If Keycloak is already ready and preparation succeeded, continue to Step 2.
+If an earlier preparation command is still running in this terminal, stop it with **Ctrl+C** first, then run this complete block.
 
 ```bash
 (
@@ -189,92 +145,124 @@ If the original preparation command is still waiting, open **another CodeEditor 
   source ~/.bashrc.d/env.bash
   : "${MEM0_LAB_DIR:?Run this in the workshop CodeEditor terminal}"
 
-  kubectl get deployment mem0-keycloak --namespace memory >/dev/null
+  prepared_script="$(mktemp "$MEM0_LAB_DIR/scripts/.opn407-prepare.XXXXXX")"
+  trap 'rm -f "$prepared_script"' EXIT
 
-  kubectl patch deployment mem0-keycloak \
-    --namespace memory \
-    --type=strategic \
-    --patch '{
-      "spec": {
-        "progressDeadlineSeconds": 1200,
-        "strategy": {
-          "type": "Recreate",
-          "rollingUpdate": null
-        },
-        "template": {
-          "spec": {
-            "containers": [
-              {
-                "name": "keycloak",
-                "resources": {
-                  "requests": {"cpu": "2", "memory": "4Gi"},
-                  "limits": {"cpu": null, "memory": "4Gi"}
-                },
-                "startupProbe": {
-                  "httpGet": {
-                    "path": "/health/started",
-                    "port": "management"
-                  },
-                  "periodSeconds": 5,
-                  "timeoutSeconds": 10,
-                  "failureThreshold": 180
-                }
-              }
-            ]
-          }
-        }
-      }
-    }'
+  python3 - "$MEM0_LAB_DIR/scripts/ensure-prerequisites.sh" "$prepared_script" <<'PY'
+from pathlib import Path
+import sys
 
-  kubectl rollout status deployment/mem0-keycloak \
-    --namespace memory \
-    --timeout=1200s
+try:
+    original = Path(sys.argv[1]).read_text()
+    start = original.index("ensure_identity_resources() {")
+    end = original.index("\nrequire_command base64", start)
+except (OSError, ValueError):
+    raise SystemExit("Preparation script not recognized; ask a facilitator.")
+identity = original[start:end]
 
-  keycloak_endpoint=""
-  for attempt in $(seq 1 30); do
-    keycloak_endpoint="$(kubectl get endpoints mem0-keycloak \
-      --namespace memory \
-      -o jsonpath='{.subsets[0].addresses[0].ip}')"
-    if [ -n "$keycloak_endpoint" ]; then
-      break
-    fi
-    sleep 2
-  done
-  if [ -z "$keycloak_endpoint" ]; then
-    echo "Keycloak has no ready service endpoint; ask a facilitator to inspect it."
-    exit 1
-  fi
+changes = [
+    (
+        '  if identity_ready; then\n'
+        '    echo "Mem0 Keycloak is already ready."\n'
+        '    return\n'
+        '  fi\n',
+        '',
+    ),
+    (
+        'spec:\n  replicas: 1\n  strategy:\n    type: Recreate\n',
+        'spec:\n  replicas: 1\n  progressDeadlineSeconds: 1200\n'
+        '  strategy:\n    type: Recreate\n',
+    ),
+    (
+        '            timeoutSeconds: 10\n            failureThreshold: 60\n',
+        '            timeoutSeconds: 10\n            failureThreshold: 180\n',
+    ),
+    (
+        '              cpu: 500m\n              memory: 1Gi\n'
+        '            limits:\n              memory: 2Gi\n',
+        '              cpu: "2"\n              memory: 4Gi\n'
+        '            limits:\n              memory: 4Gi\n',
+    ),
+    (
+        '-n "$MEMORY_NAMESPACE" --timeout=600s; then',
+        '-n "$MEMORY_NAMESPACE" --timeout=1200s; then',
+    ),
+    (
+        '  if ! identity_ready; then\n',
+        '  for attempt in $(seq 1 30); do\n'
+        '    if identity_ready; then break; fi\n'
+        '    sleep 2\n'
+        '  done\n\n'
+        '  if ! identity_ready; then\n',
+    ),
+]
 
-  # Wait for readiness before rerunning preparation, so it retains the patch.
-  "$MEM0_LAB_DIR/scripts/ensure-prerequisites.sh"
+if any(identity.count(old) != 1 for old, _ in changes):
+    raise SystemExit(
+        "The installed preparation script does not match this event guide. "
+        "Stop here and ask a facilitator; do not run the unpatched script."
+    )
+for old, new in changes:
+    identity = identity.replace(old, new, 1)
+
+Path(sys.argv[2]).write_text(original[:start] + identity + original[end:])
+print("Keycloak startup fix prepared; starting dependency preparation.")
+PY
+
+  bash -n "$prepared_script"
+  bash "$prepared_script"
 
   kubectl get deployment mem0-keycloak --namespace memory -o json |
     jq -e '
-      .spec.template.spec.containers[]
-      | select(.name == "keycloak")
-      | (.resources.requests.cpu == "2"
-         and .resources.requests.memory == "4Gi"
-         and .resources.limits.memory == "4Gi")
+      .spec.progressDeadlineSeconds == 1200
+      and any(.spec.template.spec.containers[];
+        .name == "keycloak"
+        and .resources.requests.cpu == "2"
+        and .resources.requests.memory == "4Gi"
+        and .resources.limits.memory == "4Gi"
+        and .startupProbe.failureThreshold == 180)
     ' >/dev/null
 
-  echo "Keycloak startup workaround is active; preparation is complete."
-  kubectl get pods --namespace memory \
-    --selector app.kubernetes.io/name=mem0-keycloak
+  echo "Preparation complete; Keycloak startup fix verified."
 )
 ```
+
+On a clean workshop environment, the block:
+
+1. creates the encrypted `auto-ebs-sc` StorageClass when it is missing.
+2. builds and deploys the Weather Agent when needed, or verifies the existing one.
+3. deploys the chapter-owned Keycloak service with the startup fix already included, then waits for its readiness.
 
 Expected ending:
 
 ```text
-deployment "mem0-keycloak" successfully rolled out
+Keycloak startup fix prepared; starting dependency preparation.
+...
 Mem0 prerequisites are ready:
 [ready] Weather Agent: weather-agent.agents:9000
 [ready] Keycloak: mem0-keycloak.memory
 [ready] StorageClass: auto-ebs-sc
-Keycloak startup workaround is active; preparation is complete.
+Preparation complete; Keycloak startup fix verified.
 ```
 
-**Wait for this block to finish before rerunning preparation yourself.** The block waits for a ready Keycloak endpoint before rerunning the preparation script. Rerunning the old preparation script while Keycloak is still unready can overwrite the resource patch. Repeating the block after readiness is safe.
+<a name="keycloak-startup-patch-during-prepare-lab-dependencies"></a>
+<a id="keycloak-startup-workaround-for-this-event-build"></a>
+
+#### Keycloak startup settings included
+
+The block reserves **2 CPUs and 4 GiB of memory** for Keycloak, sets its memory limit to **4 GiB**, gives the startup probe a nominal **15-minute** budget, and extends the deployment progress deadline and rollout wait to **20 minutes**. These settings apply before the first Keycloak readiness wait. EKS Auto Mode may add suitable node capacity.
+
+The block runs a temporary copy of the installed preparation script. The original event package and compatibility tests stay unchanged. The temporary copy is removed when the command finishes. The existing Keycloak image, administrator Secret, realm data, PVC, and `Recreate` strategy are retained.
+
+**For a retry or a fresh start after cleanup, rerun this same complete block.** It handles a new, partially prepared, or already-ready Keycloak deployment. There is no separate Keycloak patch step or second-terminal task. If it reports an unrecognized preparation script, stop and ask a facilitator.
+
+**Allow time for first startup**
+
+The direct-start path builds the Weather Agent, attaches storage, and starts Keycloak. This chapter does not install or depend on CloudNativePG, the Keycloak Operator, or PostgreSQL. The Registry, Gateway, Auth Server, their Keycloak instance, and their databases are not installed by this chapter.
+
+**Workshop identity deployment**
+
+This chapter uses Keycloak development mode with its `dev-file` database to keep the lab self-contained. The EBS volume preserves user subjects across pod restarts. For production, run Keycloak in production mode with TLS and a supported external database.
 
 Continue to **Step 2: Verify the chapter services** below. The Travel Agent workaround is a separate block later, after Helm deployment verification.
 
@@ -315,7 +303,7 @@ persistentvolumeclaim/mem0-keycloak-data    Bound    pvc-e2fcdd2a-05c0-48e6-a135
 storageclass.storage.k8s.io/auto-ebs-sc
 ```
 
-After Keycloak is ready, you can rerun the preparation script. While applying the startup workaround, follow the ordering above so the old script does not overwrite it. For a read-only check, use:
+For another preparation attempt, rerun the complete Step 1 block. For a read-only check, use:
 
 ```bash
 "$MEM0_LAB_DIR/scripts/ensure-prerequisites.sh" --check
@@ -1068,13 +1056,13 @@ You can rerun cleanup; resources that are already absent are skipped.
 
 ### Restarting the lab
 
-After cleanup, start again at **Prepare lab dependencies** and follow every section in order. Rebuild and push the image, configure identity and IAM again, install and verify Helm, and apply the Travel Agent workaround again. Use the Keycloak startup block during preparation if needed.
+After cleanup, start again at **Prepare lab dependencies** and follow every section in order. Rebuild and push the image, configure identity and IAM again, install and verify Helm, and apply the Travel Agent workaround again. Use the complete preparation block in Step 1; it includes the Keycloak startup fix from the start.
 
 Restart the port forwards only at their documented exercise steps, and mint fresh Alice/Bob tokens with the commands provided there.
 
 ## Troubleshooting and completion checks
 
-- **Keycloak preparation is slow or times out:** use the startup block inside **Prepare lab dependencies**, after `deployment/mem0-keycloak` exists. Wait for that block to finish before rerunning preparation. Do not postpone it until Helm installation.
+- **Keycloak preparation is slow or times out:** use the complete single-terminal block in **Prepare lab dependencies → Step 1** for each retry. It includes the startup settings before waiting for readiness. If it still fails after its rollout wait, inspect the pod logs and events and ask a facilitator.
 - **ECR token expired:** repeat the ECR login command from **Validate and build**, then push the already-built image again.
 - **Mem0 cannot connect to Qdrant on first install:** follow the recovery under **Deploy with Helm → Step 2**, rerun Helm, verify all workloads, and then reapply the Travel Agent patch.
 - **A Travel Agent request or port forward was interrupted:** stop the request, repeat the Travel Agent patch, restart its port forward, mint a fresh token, and retry the affected exercise. A liveness-related restart can show an HTTP `/health` timeout followed by `Container travel-agent failed liveness probe, will be restarted`.
@@ -1099,8 +1087,10 @@ You have completed the lab when Alice's preferences can be recalled within and a
 
 ### Validation context
 
+On December 3, 2026, the combined single-terminal preparation block was also checked against the installed event package: clean and already-ready mocked starts applied the corrected Keycloak manifest before its readiness wait, repeated generation was identical, and the original script stayed unchanged. The same block then completed successfully on the already-prepared live test event in 59 seconds, including verification of the Keycloak settings. That was a preparation-only rerun, not a fresh-install timing measurement.
+
 The existing package and live workarounds were exercised on a `us-west-2` test event on **December 2, 2026**. That run cleaned up and reran the lab in the published order: the existing package's **30 compatibility tests passed**, all four prompt steps reported available memory, Alice/Bob memory owners were distinct, and Alice's memory IDs were unchanged after replacing the Qdrant pod. An additional Weather Agent call completed over A2A with HTTP 200, and an unauthenticated prompt returned HTTP 401. The patched Travel Agent had zero restarts throughout those exercises; repeating its patch reported `patched (no change)`.
 
 In a separate Keycloak startup check that day, the resource patch moved Keycloak from an overloaded two-vCPU node to another node. It became Ready in 66 seconds with zero restarts and retained its existing PVC and data. Actual startup time depends on available node and storage capacity.
 
-This combined guide preserves those live patch blocks and incorporates the complete lab sequence. The December 2 runtime results refer to the previously verified package and patches; editorial validation of this combined page does not represent another live execution.
+This guide includes the Keycloak settings in the preparation block, retains the Travel Agent workaround, and incorporates the complete lab sequence. The December 2 full-lab results are separate from the December 3 preparation-only check.
