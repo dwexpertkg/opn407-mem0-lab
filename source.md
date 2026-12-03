@@ -1,25 +1,25 @@
 # Open source agent memory with Mem0
 
-**OPN407 — complete participant guide for the December 3, 2026 event**
+**OPN407 — complete participant guide**
 
-**Participant link: [tinyurl.com/OPN407Mem0Lab](https://tinyurl.com/OPN407Mem0Lab)**
+**Participant link: [tinyurl.com/OPN407Mem0](https://tinyurl.com/OPN407Mem0)**
 
-Use this page for the entire Mem0 lab, from dependency preparation through the memory exercises, with optional cleanup at the end. It includes the two live-event workarounds at the steps where you need them, so you do not need to switch between the Workshop Studio Mem0 chapter and a separate patch page.
+Follow this guide for the complete Mem0 lab, from preparing dependencies and deploying the services to exploring memory. Cleanup is optional.
 
-This guide uses the lab package already installed by the **existing Workshop Studio event build**. Keep that package and follow the commands below. You still build the lab's application image in **Validate and build**, as part of the original exercise; no new Workshop Studio content build or patched source download is required.
+Use the Mem0 lab package installed in your Workshop Studio CodeEditor environment. The steps below prepare its dependencies, build the application image, and guide you through all seven memory exercises.
 
 Run the commands in the event's **CodeEditor terminals**, using the provided workshop account and EKS cluster. Complete the event sign-in, CodeEditor access, Bedrock access, and cluster-access introduction first. No installation from an earlier lab is required.
 
 ### Follow this order
 
-1. [Prepare lab dependencies](#prepare-lab-dependencies), with the Keycloak startup fix included in the preparation command.
+1. [Prepare lab dependencies](#prepare-lab-dependencies).
 2. [Validate and build](#validate-and-build).
 3. [Configure identity and IAM](#configure-identity-and-iam).
-4. [Deploy with Helm](#deploy-with-helm), then apply the included Travel Agent workaround before the first prompt.
+4. [Deploy with Helm](#deploy-with-helm) and configure the Travel Agent health checks.
 5. [Exercise memory](#exercise-memory): all seven steps.
 6. **Optional:** [Clean up the memory lab](#clean-up-the-memory-lab), when you are finished and no other lab still needs the Weather Agent.
 
-**Already partway through?** Resume at your current section. If Helm deployment is already verified, go directly to [Step 4: Apply the Travel Agent live-event workaround](#step-4-apply-the-travel-agent-live-event-workaround), restart any existing Travel Agent port forward, and continue with the exercises. If a prompt is still in progress, stop that request with **Ctrl+C** before applying the patch. If you cleaned up and are starting again, follow [Restarting the lab](#restarting-the-lab).
+**Already partway through?** Resume at your current section. If Helm deployment is already verified, continue with [Step 4: Configure Travel Agent health checks](#step-4-configure-travel-agent-health-checks), restart any existing Travel Agent port forward, and continue with the exercises. Stop any prompt still in progress with **Ctrl+C** before updating the health checks. If you cleaned up and are starting again, follow [Restarting the lab](#restarting-the-lab).
 
 ## Before you begin
 
@@ -63,6 +63,21 @@ The chapter uses three memory scopes:
 - **Session memory** belongs to one authenticated user and one session. It keeps the exact exchanges from that conversation.
 - **Long-term memory** belongs to one authenticated user across sessions. It keeps extracted facts such as Alice's dining and activity preferences.
 - **Procedural memory** belongs to the Travel Agent and is shared across users. It gives the agent reusable operating guidance without exposing one traveler's personal memories to another.
+
+## Architecture
+
+<figure class="architecture-figure">
+  <a href="assets/mem0-architecture.png" target="_blank" rel="noopener" aria-label="Open the Mem0 architecture diagram at full size">
+    <img src="assets/mem0-architecture.png" width="2000" height="1413" alt="Mem0 lab architecture: Alice or Bob authenticates with Keycloak, sends a prompt to the Memory Travel Agent, and recalls and records scoped memories through Mem0 and Qdrant. The Travel Agent uses the Weather Agent and Weather MCP for live forecasts. Amazon Bedrock provides reasoning in us-west-2 and embeddings in us-east-1.">
+  </a>
+  <figcaption>Mem0 lab architecture: authenticated agents, scoped memory in Mem0 and Qdrant, live weather tools, and Amazon Bedrock. <a href="assets/mem0-architecture.png" target="_blank" rel="noopener">Open the full-size diagram</a>.</figcaption>
+</figure>
+
+### Reading the diagram
+
+Black arrows show runtime requests, teal arrows show memory operations, and orange arrows show Bedrock model calls. The solid blue arrow shows the client authenticating with Keycloak. Dashed blue arrows show the Travel Agent and Mem0 refreshing Keycloak's JSON Web Key Set (JWKS). Both services cache the keys and validate tokens locally between refreshes.
+
+The numbered arrows follow a request: **1. Prompt → 2. Recall → 3. A2A weather call when needed → 4. Remember**. Workloads and reasoning calls use `us-west-2`; only Nova embedding calls use `us-east-1`. EKS Pod Identity authorizes AWS model calls, while the authenticated user's OIDC token establishes ownership of memories.
 
 ### Component responsibilities
 
@@ -135,7 +150,7 @@ The prerequisite script owns that preparation. It validates the base workshop en
 
 ### Step 1: Check and prepare the dependencies
 
-**Copy and run this entire block once in one CodeEditor command terminal.** It includes the Keycloak startup fix before dependency preparation waits for readiness. Keep this terminal open until it prints **Preparation complete; Keycloak startup fix verified.**
+**Copy and run this entire block in one CodeEditor command terminal.** It loads the workshop environment, prepares the Weather Agent and Keycloak, and verifies their configuration. Keep this terminal open until it prints **Lab dependencies are ready.**
 
 If an earlier preparation command is still running in this terminal, stop it with **Ctrl+C** first, then run this complete block.
 
@@ -200,13 +215,13 @@ changes = [
 if any(identity.count(old) != 1 for old, _ in changes):
     raise SystemExit(
         "The installed preparation script does not match this event guide. "
-        "Stop here and ask a facilitator; do not run the unpatched script."
+        "Stop here and ask a facilitator to check the preparation script."
     )
 for old, new in changes:
     identity = identity.replace(old, new, 1)
 
 Path(sys.argv[2]).write_text(original[:start] + identity + original[end:])
-print("Keycloak startup fix prepared; starting dependency preparation.")
+print("Starting lab dependency preparation.")
 PY
 
   bash -n "$prepared_script"
@@ -223,7 +238,7 @@ PY
         and .startupProbe.failureThreshold == 180)
     ' >/dev/null
 
-  echo "Preparation complete; Keycloak startup fix verified."
+  echo "Lab dependencies are ready."
 )
 ```
 
@@ -231,30 +246,30 @@ On a clean workshop environment, the block:
 
 1. creates the encrypted `auto-ebs-sc` StorageClass when it is missing.
 2. builds and deploys the Weather Agent when needed, or verifies the existing one.
-3. deploys the chapter-owned Keycloak service with the startup fix already included, then waits for its readiness.
+3. configures and deploys the chapter-owned Keycloak service, then waits for it to become ready.
 
 Expected ending:
 
 ```text
-Keycloak startup fix prepared; starting dependency preparation.
+Starting lab dependency preparation.
 ...
 Mem0 prerequisites are ready:
 [ready] Weather Agent: weather-agent.agents:9000
 [ready] Keycloak: mem0-keycloak.memory
 [ready] StorageClass: auto-ebs-sc
-Preparation complete; Keycloak startup fix verified.
+Lab dependencies are ready.
 ```
 
 <a name="keycloak-startup-patch-during-prepare-lab-dependencies"></a>
 <a id="keycloak-startup-workaround-for-this-event-build"></a>
 
-#### Keycloak startup settings included
+#### Keycloak startup settings
 
 The block reserves **2 CPUs and 4 GiB of memory** for Keycloak, sets its memory limit to **4 GiB**, gives the startup probe a nominal **15-minute** budget, and extends the deployment progress deadline and rollout wait to **20 minutes**. These settings apply before the first Keycloak readiness wait. EKS Auto Mode may add suitable node capacity.
 
-The block runs a temporary copy of the installed preparation script. The original event package and compatibility tests stay unchanged. The temporary copy is removed when the command finishes. The existing Keycloak image, administrator Secret, realm data, PVC, and `Recreate` strategy are retained.
+The preparation command configures Keycloak before waiting for it to become ready. Its persistent volume preserves identity data across pod restarts.
 
-**For a retry or a fresh start after cleanup, rerun this same complete block.** It handles a new, partially prepared, or already-ready Keycloak deployment. There is no separate Keycloak patch step or second-terminal task. If it reports an unrecognized preparation script, stop and ask a facilitator.
+**For a retry or a fresh start after cleanup, rerun this same complete block.** It handles a new, partially prepared, or already-ready Keycloak deployment. If it reports an unrecognized preparation script, stop and ask a facilitator.
 
 **Allow time for first startup**
 
@@ -264,7 +279,7 @@ The direct-start path builds the Weather Agent, attaches storage, and starts Key
 
 This chapter uses Keycloak development mode with its `dev-file` database to keep the lab self-contained. The EBS volume preserves user subjects across pod restarts. For production, run Keycloak in production mode with TLS and a supported external database.
 
-Continue to **Step 2: Verify the chapter services** below. The Travel Agent workaround is a separate block later, after Helm deployment verification.
+Continue to **Step 2: Verify the chapter services** below.
 
 ### Step 2: Verify the chapter services
 
@@ -584,7 +599,7 @@ A NetworkPolicy restricts traffic only when the cluster enforces NetworkPolicy. 
 
 #### If Mem0 starts before Qdrant
 
-The existing event build can start Mem0 before Qdrant is listening. Its logs may briefly show:
+During initial deployment, Mem0 may start before Qdrant is listening. Its logs may briefly show:
 
 ```text
 qdrant_client.http.exceptions.ResponseHandlingException: [Errno 111] Connection refused
@@ -608,7 +623,7 @@ kubectl rollout status deployment/mem0-memory \
   --timeout=600s
 ```
 
-Then rerun the **entire Helm install command in Step 2 above** so Helm records a successful release. Continue in order through **Step 3: Verify the deployment** and **Step 4: Apply the Travel Agent live-event workaround**. If another workload fails or either rollout still fails, ask a facilitator to inspect its pod logs and events.
+Then rerun the **entire Helm install command in Step 2 above** so Helm records a successful release. Continue in order through **Step 3: Verify the deployment** and **Step 4: Configure Travel Agent health checks**. If another workload fails or either rollout still fails, ask a facilitator to inspect its pod logs and events.
 
 ### Step 3: Verify the deployment
 
@@ -662,13 +677,13 @@ kubectl describe pod -n memory -l app.kubernetes.io/name=mem0-memory
 
 <a name="copy-and-run-this-entire-block"></a>
 
-### Step 4: Apply the Travel Agent live-event workaround
+<a id="step-4-apply-the-travel-agent-live-event-workaround"></a>
 
-**Run this block after Step 3 and before the first exercise prompt, even if you have not seen an error.**
+### Step 4: Configure Travel Agent health checks
 
-In the existing event build, long Travel Agent requests can block the application event loop. The HTTP liveness check shares that event loop, so Kubernetes can restart a busy agent before the answer returns. Increasing the HTTP probe timeout alone does not reliably cover a long request.
+**Run this block after Step 3 and before the first exercise prompt.**
 
-This patch changes the live Travel Agent Deployment's **liveness probe to TCP**, which checks that its process is listening. **HTTP readiness remains unchanged**, and Kubernetes can temporarily mark the pod unready while it is busy. Authentication and memory behavior are retained.
+Configure **TCP liveness** to check that the Travel Agent is listening, and keep **HTTP readiness** to indicate when it can accept requests. This lets a long-running prompt complete without an HTTP liveness check restarting a busy agent. Kubernetes may temporarily mark the pod unready while it is processing a request.
 
 Copy and run the entire block in your command terminal:
 
@@ -723,7 +738,7 @@ Copy and run the entire block in your command terminal:
          and (.livenessProbe.httpGet == null))
     ' >/dev/null
 
-  echo "Travel Agent live-event workaround is active."
+  echo "Travel Agent health checks are configured."
   kubectl get pods \
     --namespace "$namespace" \
     --selector app.kubernetes.io/name=memory-travel-agent \
@@ -735,20 +750,20 @@ Expected ending:
 
 ```text
 deployment "memory-travel-agent" successfully rolled out
-Travel Agent live-event workaround is active.
+Travel Agent health checks are configured.
 NAME                                   READY   RESTARTS
 memory-travel-agent-xxxxxxxxxx-xxxxx   true    0
 ```
 
-The patch is idempotent. Repeating it can print `patched (no change)`.
+You can safely repeat this command.
 
-**If you rerun Helm at any point, repeat Step 3 and this Step 4 before returning to the exercises.** Helm owns the Deployment manifest and can replace this live probe patch.
+**If you rerun Helm at any point, repeat Step 3 and this Step 4 before returning to the exercises.** Helm manages the Deployment manifest and can replace the health-check settings.
 
-If a Travel Agent port forward was already running, stop it with **Ctrl+C** in that terminal and restart it using **Exercise memory → Step 1** below. The patch rolls out a new pod. If no port forward is running yet, start the two forwards at the next step.
+Updating the health checks rolls out a new Travel Agent pod. If its port forward was already running, stop it with **Ctrl+C** in that terminal and restart it using **Exercise memory → Step 1** below. Otherwise, start the two forwards at the next step.
 
 ## Exercise memory
 
-Apply the Travel Agent patch in the deployment section **before sending the first prompt**, even if no error has occurred. If you rerun Helm, verify the workloads and apply the patch again first.
+Complete all four steps in **Deploy with Helm** before sending the first prompt. If you rerun Helm, verify the workloads and configure the health checks again before continuing.
 
 You will teach Alice a preference, recall it in the same and a new session, verify that Bob cannot read it, inspect all three memory scopes, and prove that Qdrant retains the records after a pod restart.
 
@@ -780,7 +795,7 @@ In **Terminal 2**, forward the Travel Agent:
 kubectl port-forward svc/memory-travel-agent -n memory 3001:3000
 ```
 
-Keep this terminal running. If you started this forward before applying the Travel Agent patch, stop it with **Ctrl+C** and run the command again: the patch rolls out a new pod.
+Keep this terminal running. If you started this forward before configuring Travel Agent health checks, stop it with **Ctrl+C** and run the command again to connect to the new pod.
 
 Use **Terminal 3** as your command terminal for Steps 2–7. Restore the workshop environment there:
 
@@ -1056,7 +1071,7 @@ You can rerun cleanup; resources that are already absent are skipped.
 
 ### Restarting the lab
 
-After cleanup, start again at **Prepare lab dependencies** and follow every section in order. Rebuild and push the image, configure identity and IAM again, install and verify Helm, and apply the Travel Agent workaround again. Use the complete preparation block in Step 1; it includes the Keycloak startup fix from the start.
+After cleanup, start again at **Prepare lab dependencies** and follow every section in order. Run the complete preparation block in Step 1, rebuild and push the image, configure identity and IAM, install and verify Helm, and configure Travel Agent health checks.
 
 Restart the port forwards only at their documented exercise steps, and mint fresh Alice/Bob tokens with the commands provided there.
 
@@ -1064,8 +1079,8 @@ Restart the port forwards only at their documented exercise steps, and mint fres
 
 - **Keycloak preparation is slow or times out:** use the complete single-terminal block in **Prepare lab dependencies → Step 1** for each retry. It includes the startup settings before waiting for readiness. If it still fails after its rollout wait, inspect the pod logs and events and ask a facilitator.
 - **ECR token expired:** repeat the ECR login command from **Validate and build**, then push the already-built image again.
-- **Mem0 cannot connect to Qdrant on first install:** follow the recovery under **Deploy with Helm → Step 2**, rerun Helm, verify all workloads, and then reapply the Travel Agent patch.
-- **A Travel Agent request or port forward was interrupted:** stop the request, repeat the Travel Agent patch, restart its port forward, mint a fresh token, and retry the affected exercise. A liveness-related restart can show an HTTP `/health` timeout followed by `Container travel-agent failed liveness probe, will be restarted`.
+- **Mem0 cannot connect to Qdrant on first install:** follow the recovery under **Deploy with Helm → Step 2**, rerun Helm, verify all workloads, and configure Travel Agent health checks in Step 4.
+- **A Travel Agent request or port forward was interrupted:** stop the request, repeat **Deploy with Helm → Step 4** to verify its health-check configuration, restart its port forward, mint a fresh token, and retry the affected exercise. If the pod continues restarting, ask a facilitator to inspect its logs and events.
 - **A prompt reports `recall-unavailable` or `write-unavailable`:** memory failed even if the answer looks useful. Check the Memory service logs and readiness before retrying. Each of the four prompt steps must report `Memory status: available`.
 - **Bob has session records:** that is expected after Step 5. Confirm Alice's personal preferences are absent from Bob's memories.
 - **The model asks for dates:** that is expected before weather-dependent advice. Check that it recalls Alice's preferences.
@@ -1084,13 +1099,3 @@ kubectl describe pod -n memory \
 If you use `kubectl get pods -n memory -w` to watch startup, stop the watch with **Ctrl+C** before continuing. If a workload remains unready after the recovery steps, ask a facilitator to inspect it.
 
 You have completed the lab when Alice's preferences can be recalled within and across sessions, Bob cannot see them, the memory API shows the expected scopes, and Alice's memory records survive the Qdrant pod restart. Cleanup is not required to complete the lab.
-
-### Validation context
-
-On December 3, 2026, the combined single-terminal preparation block was also checked against the installed event package: clean and already-ready mocked starts applied the corrected Keycloak manifest before its readiness wait, repeated generation was identical, and the original script stayed unchanged. The same block then completed successfully on the already-prepared live test event in 59 seconds, including verification of the Keycloak settings. That was a preparation-only rerun, not a fresh-install timing measurement.
-
-The existing package and live workarounds were exercised on a `us-west-2` test event on **December 2, 2026**. That run cleaned up and reran the lab in the published order: the existing package's **30 compatibility tests passed**, all four prompt steps reported available memory, Alice/Bob memory owners were distinct, and Alice's memory IDs were unchanged after replacing the Qdrant pod. An additional Weather Agent call completed over A2A with HTTP 200, and an unauthenticated prompt returned HTTP 401. The patched Travel Agent had zero restarts throughout those exercises; repeating its patch reported `patched (no change)`.
-
-In a separate Keycloak startup check that day, the resource patch moved Keycloak from an overloaded two-vCPU node to another node. It became Ready in 66 seconds with zero restarts and retained its existing PVC and data. Actual startup time depends on available node and storage capacity.
-
-This guide includes the Keycloak settings in the preparation block, retains the Travel Agent workaround, and incorporates the complete lab sequence. The December 2 full-lab results are separate from the December 3 preparation-only check.
