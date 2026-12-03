@@ -19,8 +19,6 @@ Run the commands in the event's **CodeEditor terminals**, using the provided wor
 5. [Exercise memory](#exercise-memory): all seven steps.
 6. **Optional:** [Clean up the memory lab](#clean-up-the-memory-lab), when you are finished and no other lab still needs the Weather Agent.
 
-**Already partway through?** Resume at your current section. If Helm deployment is already verified, continue with [Step 4: Configure Travel Agent health checks](#step-4-configure-travel-agent-health-checks), restart any existing Travel Agent port forward, and continue with the exercises. Stop any prompt still in progress with **Ctrl+C** before updating the health checks. If you cleaned up and are starting again, follow [Restarting the lab](#restarting-the-lab).
-
 ## Before you begin
 
 Open a command terminal in CodeEditor and load the workshop environment:
