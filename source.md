@@ -4,7 +4,7 @@
 
 **Participant link: [tinyurl.com/OPN407Mem0Lab](https://tinyurl.com/OPN407Mem0Lab)**
 
-Use this page for the entire Mem0 lab, from dependency preparation through cleanup. It includes the two live-event workarounds at the steps where you need them, so you do not need to switch between the Workshop Studio Mem0 chapter and a separate patch page.
+Use this page for the entire Mem0 lab, from dependency preparation through the memory exercises, with optional cleanup at the end. It includes the two live-event workarounds at the steps where you need them, so you do not need to switch between the Workshop Studio Mem0 chapter and a separate patch page.
 
 This guide uses the lab package already installed by the **existing Workshop Studio event build**. Keep that package and follow the commands below. You still build the lab's application image in **Validate and build**, as part of the original exercise; no new Workshop Studio content build or patched source download is required.
 
@@ -17,7 +17,7 @@ Run the commands in the event's **CodeEditor terminals**, using the provided wor
 3. [Configure identity and IAM](#configure-identity-and-iam).
 4. [Deploy with Helm](#deploy-with-helm), then apply the included Travel Agent workaround before the first prompt.
 5. [Exercise memory](#exercise-memory): all seven steps.
-6. [Clean up the memory lab](#clean-up-the-memory-lab), when you are finished and no other lab still needs the Weather Agent.
+6. **Optional:** [Clean up the memory lab](#clean-up-the-memory-lab), when you are finished and no other lab still needs the Weather Agent.
 
 **Already partway through?** Resume at your current section. If Helm deployment is already verified, go directly to [Step 4: Apply the Travel Agent live-event workaround](#step-4-apply-the-travel-agent-live-event-workaround), restart any existing Travel Agent port forward, and continue with the exercises. If a prompt is still in progress, stop that request with **Ctrl+C** before applying the patch. If you cleaned up and are starting again, follow [Restarting the lab](#restarting-the-lab).
 
@@ -1025,7 +1025,11 @@ Alice's session and long-term memories, including their IDs, should remain. Qdra
 
 **Memory status troubleshooting:** `recall-unavailable` or `write-unavailable` means that a memory operation failed even if the agent returned text. Wait until the four workloads are ready, inspect the Memory service logs if needed, and repeat the affected exercise with a fresh token. Invalid or expired identity tokens receive HTTP 401; use the token-minting command in each step to obtain a fresh token.
 
-## Clean up the memory lab
+<a name="clean-up-the-memory-lab"></a>
+
+## Clean up the memory lab (optional)
+
+**Cleanup is optional. You can complete the lab after Exercise memory without running this section.**
 
 Run cleanup only when you have finished the memory exercises and no other chapter still needs a Weather Agent that this preparation created. This cleanup **deletes the lab's stored memories and chapter-owned Keycloak users and data**.
 
@@ -1091,7 +1095,7 @@ kubectl describe pod -n memory \
 
 If you use `kubectl get pods -n memory -w` to watch startup, stop the watch with **Ctrl+C** before continuing. If a workload remains unready after the recovery steps, ask a facilitator to inspect it.
 
-You have completed the lab when Alice's preferences can be recalled within and across sessions, Bob cannot see them, the memory API shows the expected scopes, and Alice's memory records survive the Qdrant pod restart.
+You have completed the lab when Alice's preferences can be recalled within and across sessions, Bob cannot see them, the memory API shows the expected scopes, and Alice's memory records survive the Qdrant pod restart. Cleanup is not required to complete the lab.
 
 ### Validation context
 
